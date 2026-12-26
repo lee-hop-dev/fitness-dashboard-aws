@@ -1,65 +1,33 @@
 #!/bin/bash
-# Deploy frontend to S3 and invalidate CloudFront cache.
+# Send _site/ (from build_site.sh) to S3, then clear the CloudFront cache.
 #
-# IMPORTANT: The following files are written by the Lambda collector
-# on every run. They must NEVER be overwritten by this sync or they
-# will revert to the empty/stale repo versions:
-#   - data/segments.json
-#   - data/power_curves_90d.json
-#   - data/pace_curves_90d.json
-#   - data/hr_curves_90d.json
-#   - data/upcoming_events.json
-#   - data/dashboard.json
-#   - data/streams/*
+# data/ belongs to the collector Lambda. Nothing here may write to it or
+# delete from it.
+set -euo pipefail
 
-set -e
-
-BUCKET="fitness-dashboard-frontend-656370357696"
+BUCKET="s3://fitness-dashboard-frontend-656370357696"
 DISTRIBUTION_ID="E2A1SYDA1ZW3KS"
+SITE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/_site"
+[ -f "$SITE/index.html" ] || { echo "Run scripts/build_site.sh first"; exit 1; }
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DOCS_DIR="$(dirname "$SCRIPT_DIR")/docs"
-
-echo "Syncing frontend to s3://$BUCKET/ ..."
-
-# Step 1: HTML files — force-upload every file with cp (never skipped by ETag)
-# no-cache ensures CloudFront and browsers always revalidate
-echo "Uploading HTML files..."
-find "$DOCS_DIR" -maxdepth 1 -name "*.html" | while read -r f; do
-  key=$(basename "$f")
-  aws s3 cp "$f" "s3://$BUCKET/$key" \
-    --cache-control "no-cache, no-store, must-revalidate" \
-    --metadata-directive REPLACE
-  echo "  uploaded: $key"
-done
-
-# Step 2: JS and CSS — 1 year cache (filenames are stable; invalidation handles updates)
-aws s3 sync "$DOCS_DIR/" "s3://$BUCKET/" \
-  --exclude "*" \
-  --include "assets/js/*.js" \
-  --include "assets/css/*.css" \
-  --cache-control "public, max-age=31536000" \
-  --metadata-directive REPLACE
-
-# Step 3: Everything else (JSON data, images, fonts, etc.) — 5 min cache
-# Lambda-managed files are excluded so they are never overwritten
-aws s3 sync "$DOCS_DIR/" "s3://$BUCKET/" \
-  --delete \
-  --exclude "*.html" \
-  --exclude "assets/js/*.js" \
-  --exclude "assets/css/*.css" \
-  --exclude "data/segments.json" \
-  --exclude "data/power_curves_90d.json" \
-  --exclude "data/pace_curves_90d.json" \
-  --exclude "data/hr_curves_90d.json" \
-  --exclude "data/upcoming_events.json" \
-  --exclude "data/dashboard.json" \
-  --exclude "data/streams/*" \
+# 1. Files a page needs, before the page itself. Names under app/ change with
+#    their content, so browsers can keep them for a year.
+[ -d "$SITE/app" ] && aws s3 sync "$SITE/app/" "$BUCKET/app/" --no-progress \
+  --cache-control "public, max-age=31536000, immutable"
+aws s3 sync "$SITE/" "$BUCKET/" --no-progress --exclude "*" \
+  --include "*assets/js/*.js" --include "*assets/css/*.css" \
+  --cache-control "public, max-age=31536000"
+aws s3 sync "$SITE/" "$BUCKET/" --no-progress \
+  --exclude "*.html" --exclude "app/*" --exclude "data/*" \
+  --exclude "*assets/js/*.js" --exclude "*assets/css/*.css" \
   --cache-control "public, max-age=300"
 
-echo "Invalidating CloudFront cache ..."
-aws cloudfront create-invalidation \
-  --distribution-id "$DISTRIBUTION_ID" \
-  --paths "/*"
+# 2. The pages, never cached
+aws s3 cp "$SITE/" "$BUCKET/" --recursive --no-progress --exclude "*" --include "*.html" \
+  --cache-control "no-cache, no-store, must-revalidate" --content-type "text/html; charset=utf-8"
 
-echo "Done."
+# 3. Remove what this version no longer has. Old app/ files stay, so a tab
+#    left open across a deploy still works.
+aws s3 sync "$SITE/" "$BUCKET/" --no-progress --delete --size-only --exclude "data/*" --exclude "app/*"
+
+aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*" --query Invalidation.Id --output text

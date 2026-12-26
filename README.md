@@ -1,131 +1,52 @@
-# Fitness Dashboard - AWS
+# Training OS V2
 
-AWS serverless backend for fitness analytics dashboard.
+A personal training dashboard. It collects rides, runs, gym work, sleep and heart data every morning and shows them on one private site.
 
-## Overview
-
-This is the AWS migration of the [fitness-dashboard](https://github.com/lee-hop-dev/fitness-dashboard) project, converting from GitHub Pages + JSON files to a serverless AWS architecture.
-
-**Original (GitHub Pages):** Static site with daily GitHub Actions → JSON files  
-**AWS Version:** Serverless with Lambda, DynamoDB, API Gateway, S3/CloudFront
-
-## Status
-
-🚧 **In Development** - Phase 1 (Foundation) in progress
-
-- ✅ AWS account setup complete
-- ✅ IAM user created with MFA
-- ✅ AWS CLI configured
-- ⏳ CDK setup pending (requires home desktop)
-- ⏳ Infrastructure deployment pending
-
-See [AWS_MIGRATION_PLAN.md](./AWS_MIGRATION_PLAN.md) for detailed migration roadmap.
-
-## Architecture
-
-### Current (Original Dashboard)
-```
-GitHub Actions → Python Collector → JSON Files → GitHub Pages
-```
-
-### Target (AWS Serverless)
-```
-EventBridge → Lambda → DynamoDB
-                ↓
-          API Gateway
-                ↓
-       S3 + CloudFront
-```
-
-## Project Structure
+## How it works
 
 ```
-fitness-dashboard-aws/
-├── cdk/                      # AWS CDK infrastructure code
-│   ├── stacks/              # CDK stack definitions
-│   ├── lambda/              # Lambda function code
-│   │   └── data_collector/  # Data sync Lambda
-│   └── app.py               # CDK app entry point
-├── docs/                    # Frontend (HTML/CSS/JS)
-└── workflows/               # Original Python collector (for reference)
+Intervals.icu, Strava
+        |
+EventBridge (daily) -> Collector Lambda -> DynamoDB
+                              |
+                              v
+Browser -> CloudFront + PIN check -> S3: the app and data/*.json
+                 |
+                 v
+          Unlock Lambda (checks the PIN)
 ```
 
-## AWS Resources
+- The site is static. It reads JSON the collector has already prepared, so a visit starts no database or Lambda work after the PIN.
+- CloudFront checks a signed cookie on every request, data files included.
+- CloudWatch alarms, a budget and an automatic shutdown guard against faults and cost.
 
-**Account:** Lee.Hopkins.Dev  
-**Region:** eu-west-2 (London)  
-**Account ID:** 656370357696  
-**Plan:** Free tier (6 months)
+## Folders
 
-### Services Used
-- **Lambda** - Data collection and API handlers
-- **DynamoDB** - Activity and wellness data storage
-- **API Gateway** - REST API endpoints
-- **S3 + CloudFront** - Static site hosting and CDN
-- **Secrets Manager** - API credential storage
-- **EventBridge** - Scheduled data sync
-- **CloudWatch** - Monitoring and logging
+| Folder | Holds |
+| --- | --- |
+| `app/` | The site: React, TypeScript, Vite |
+| `cdk/` | AWS infrastructure and Lambda code: CDK, Python |
+| `docs/` | The previous pages, served at `/classic/` as a fallback |
+| `scripts/` | Build, deploy and live check |
+| `tests/` | Python tests |
 
-## Development
+## Run it
 
-### Prerequisites
-- AWS CLI configured
-- Node.js 18+ (for CDK)
-- AWS CDK installed globally
-- Python 3.11+
-
-### Setup (From Home Desktop)
-```bash
-# Install CDK
-npm install -g aws-cdk
-
-# Bootstrap AWS account (one-time)
-cdk bootstrap aws://656370357696/eu-west-2
-
-# Install Python dependencies
-cd cdk
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-
-# Deploy infrastructure
-cdk deploy --all
+```
+cd app
+npm ci
+npm run check
+REAL_DATA=/path/to/data npm run dev
 ```
 
-## Cost Estimation
+There is no sample data. Without a copy of the live `data/` folder the app shows its error screen.
 
-**Free Tier (Months 1-12):** $0/month  
-**Post-Free-Tier (Month 13+):** ~£2-3/month
+## Change it
 
-See [AWS_MIGRATION_PLAN.md](./AWS_MIGRATION_PLAN.md) for detailed cost breakdown.
+Work on a branch and open a pull request. Checks run the tests, build the site and synthesise the infrastructure. Merging to `main` deploys, then tests the live site.
 
-## Deployment Status
+To roll back: Actions, Deploy frontend, Run workflow, choose `classic`.
 
-| Phase | Status |
-|-------|--------|
-| Phase 1: Foundation | 🚧 In Progress |
-| Phase 2: Core Infrastructure | ⏳ Not Started |
-| Phase 3: API Layer | ⏳ Not Started |
-| Phase 4: Frontend Migration | ⏳ Not Started |
-| Phase 5: Optimization | ⏳ Not Started |
+`CLAUDE.md` has the working rules and `CHANGELOG.md` the history. The `PHASE*`, `*_PLAN` and similar files in this folder are records of the original build and are out of date.
 
-## Original Dashboard
-
-The original GitHub Pages version continues to run at:  
-https://lee-hop-dev.github.io/fitness-dashboard/
-
-Repository: https://github.com/lee-hop-dev/fitness-dashboard
-
-## Documentation
-
-- [AWS Migration Plan](./AWS_MIGRATION_PLAN.md) - Detailed 5-week roadmap
-- [Project Overview](./docs/PROJECT_OVERVIEW.md) - Original dashboard documentation
-
-## License
-
-Personal project - Lee Hopkins
-
----
-
-*Created: 31 March 2026*  
-*Last Updated: 31 March 2026*
+Sky photo by Benjamin Voros on Unsplash. Maps by OpenStreetMap contributors.

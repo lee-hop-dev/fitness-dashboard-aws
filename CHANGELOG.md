@@ -1,5 +1,15 @@
 # V2 Dashboard Changelog
 
+## 26 December 2026: the new Training OS
+
+- **New site:** a React app in `app/` replaces the eight separate pages and the sidebar. Six pages slide left and right: Today, Fitness, Ride and run, Body, Racing, Year. Sessions, workouts and sport detail open in panels over them.
+- **Data:** the same files the collector already writes. There are no placeholder values, and anything missing is shown as missing. Every star in the background is a session, or a night of HRV on the Body page.
+- **New to the site:** the A race further out, searchable session list, linked charts in a session, best efforts against 90 days, and a training calendar with planned days.
+- **Previous site:** at `/classic/`, linked from the info button. Its overview script loaded from fixed addresses, so it stuck on "Loading" there. The addresses are now relative. Old bookmarks go to the matching new page.
+- **Deploys:** one script builds the site, one sends it, one checks it live with and without a login. Pull requests now run the app's type check, tests and build. `deploy_frontend.ps1` is gone, because running it would have deleted the app.
+- **Roll back:** Actions, Deploy frontend, Run workflow, `classic`.
+- **Checked:** unit tests; every page and panel at 1440, 900 and 390 px with real data; keyboard, swipe, back button and search; automated accessibility checks on six pages and four panels; empty, missing and expired-login cases; deploy and rollback against a local copy of S3. No cost change.
+
 ## 26 December 2026: groundwork for the redesign
 
 - **Races:** the collector now also fetches A, B and C races for the next year. It only looked 21 days ahead, so a goal race further out never reached the site.

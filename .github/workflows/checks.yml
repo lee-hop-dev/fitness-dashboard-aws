@@ -27,6 +27,11 @@ jobs:
               node --check "$f"
             fi
           done
+      - name: Build both versions of the site
+        run: |
+          for f in scripts/*.sh; do bash -n "$f"; done
+          bash scripts/build_site.sh classic
+          bash scripts/build_site.sh new
       - name: Python syntax
         run: python -m compileall -q cdk scripts
       - name: Unit tests

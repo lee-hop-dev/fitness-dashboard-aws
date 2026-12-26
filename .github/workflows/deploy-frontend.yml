@@ -1,10 +1,19 @@
 name: Deploy frontend
 
+# A merge deploys the app at / and the previous pages at /classic/.
+# To roll back, run this by hand and pick "classic". The next merge that
+# touches the site puts the app back, so revert the faulty change as well.
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "scripts/deploy_frontend.sh", ".github/workflows/deploy-frontend.yml"]
+    paths: ["app/**", "docs/**", "scripts/*_site.sh", "scripts/deploy_frontend.sh", ".github/workflows/deploy-frontend.yml"]
   workflow_dispatch:
+    inputs:
+      site:
+        description: "new = the app. classic = roll back to the previous pages."
+        type: choice
+        options: [new, classic]
+        default: new
 
 permissions:
   id-token: write
@@ -18,19 +27,23 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      SITE: ${{ inputs.site || 'new' }}
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      # Build before asking for AWS access, so packages never see it
+      - name: Test and build
+        run: bash scripts/build_site.sh "$SITE"
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::656370357696:role/fitness-dashboard-github-deploy
           aws-region: eu-west-2
-      - name: Deploy to S3 and invalidate CloudFront
+      - name: Deploy to S3 and clear the CloudFront cache
         run: bash scripts/deploy_frontend.sh
-      - name: Check the site is up and locked
-        run: |
-          for path in index.html activity.html data/dashboard.json; do
-            code=$(curl -s --retry 5 --retry-delay 5 -o /dev/null -w '%{http_code}' "https://d3mtfyb3f9u51j.cloudfront.net/$path")
-            echo "$path $code"
-            # 401 is the PIN screen. 200 is only right until the lock is deployed.
-            case "$code" in 401) ;; 200) echo "::warning::$path is open to anyone" ;; *) exit 1 ;; esac
-          done
+      - name: Check the live site
+        run: bash scripts/check_site.sh "$SITE"

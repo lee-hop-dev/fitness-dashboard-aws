@@ -26,3 +26,16 @@ export function shortDay(day: string, today?: string): string {
 }
 export const longDay = (day: string) => `${parseDay(day).getDate()} ${MONTHS[parseDay(day).getMonth()]}`;
 export const weekday = (day: string) => DAYS[parseDay(day).getDay()]!;
+
+/** Month names along the bottom of a chart that ends today. */
+export function monthTicks(today: string, days: number, every = 1): [number, string][] {
+  const d = parseDay(addDays(today, -days));
+  d.setDate(1);
+  const out: [number, string][] = [];
+  for (;;) {
+    d.setMonth(d.getMonth() + 1);
+    const f = 1 - (parseDay(today).getTime() - d.getTime()) / 864e5 / days;
+    if (f > 0.985) return out;
+    if (d.getMonth() % every === 0) out.push([f, MONTHS[d.getMonth()]!.slice(0, 3)]);
+  }
+}

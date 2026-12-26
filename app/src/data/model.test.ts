@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, daysBetween, weekStart } from '../lib/dates';
 import { clock, duration, pace, signed } from '../lib/format';
-import { bodyLine, fitnessLine, raceLine, readiness, todayLine } from './insights';
-import { buildModel, curveAt, lastReading, looksLikeRace, monthly, planTitle, toPlanned, toSession, weekly } from './model';
+import { bodyLine, fitnessLine, raceLine, readiness, todayLine, raceCheck } from './insights';
+import { atLeast, timeTicks } from '../lib/scales';
+import { against } from './bests';
+import { buildModel, curveAt, lastDay, lastReading, looksLikeRace, monthly, planTitle, toPlanned, toSession, weekly } from './model';
 import { bestEfforts, bestTimes, thin } from './streams';
 import type { RawDashboard, RawEvent } from './types';
 
@@ -49,11 +51,11 @@ describe('readiness', () => {
   it('has no score without fitness data', () => expect(readiness(make())).toBeNull());
   it('uses form alone when watch readings are old', () => {
     const m = make({ wellness: { wellness: [well(20, { hrv: 50, sleepSecs: 28800 }), well(0)] } });
-    expect(readiness(m)).toEqual({ score: 70, basis: 'on form alone' });
+    expect(readiness(m)).toMatchObject({ score: 70, basis: 'on form alone' });
   });
   it('adds sleep and HRV when they are fresh', () => {
     const m = make({ wellness: { wellness: [well(2, { hrv: 50, sleepSecs: 28800 }), well(1, { hrv: 60, sleepSecs: 28800 }), well(0)] } });
-    expect(readiness(m)).toEqual({ score: 76, basis: 'from form, sleep and HRV' });
+    expect(readiness(m)).toMatchObject({ score: 76, basis: 'from form, sleep and HRV' });
   });
 });
 
@@ -106,4 +108,46 @@ describe('streams', () => {
   it('find the fastest time over a distance', () => {
     expect(bestTimes([0, 100, 300, 400], [0, 30, 60, 90], [200, 900])).toEqual([{ x: 200, y: 30 }]);
   });
+});
+
+describe('today, before the planned session is done', () => {
+  const day = (id: string, ctl: number, atl: number, ctlLoad: number) => ({ id, ctl, atl, ctlLoad });
+  const wellness = { wellness: [day('2026-06-09', 30, 10, 0), day('2026-06-10', 32, 21, 80)] };
+  it('leaves out the figures that count the plan as done', () => {
+    const m = buildModel({ wellness }, [], {}, '2026-06-10');
+    expect(lastDay(m)).toMatchObject({ day: '2026-06-09', form: 20 });
+  });
+  it('uses today once the session is recorded', () => {
+    const m = buildModel({ wellness, activities: { activities: [{ id: 'i1', type: 'Run', start_date_local: '2026-06-10T08:00:00', moving_time: 3600, icu_training_load: 80 }] } }, [], {}, '2026-06-10');
+    expect(lastDay(m)?.day).toBe('2026-06-10');
+  });
+});
+
+describe('now against best ever', () => {
+  const set = (label: string, values: number[]) => ({ label, secs: [60, 300], distance: [1000, 5000], values, activity_id: ['i1', 'i2'] });
+  const m = make({ power_curve: { list: [set('90 days', [300, 200]), set('All time', [400, 250])], activities: { i1: { name: 'A', start_date_local: '2025-01-02T09:00:00' } } }, pace_curve: { list: [set('90 days', [300, 1600]), set('All time', [240, 1200])] } });
+  it('gives power as a share of the best, with where it came from', () => {
+    const [one] = against(m, 'ride', [60]);
+    expect(one).toMatchObject({ share: 0.75, bestFrom: { name: 'A', day: '2025-01-02' } });
+  });
+  it('turns pace round, as a shorter time is better', () => { expect(against(m, 'run', [5000])[0]!.share).toBe(0.75); });
+});
+
+describe('scales', () => {
+  it('stays put when the data fits', () => { expect(atLeast([12, 180], 0, 200, 50).ticks).toEqual([0, 50, 100, 150, 200]); });
+  it('grows by whole steps when it does not', () => { expect(atLeast([230], 0, 200, 50).ticks.at(-1)).toBe(250); });
+  it('marks round times where the recording reached them', () => { expect(timeTicks([0, 300, 600, 900, 1200]).map((t) => t[1])).toEqual(['0', '5 min', '10 min', '15 min', '20 min']); });
+});
+
+it('compares the nearest length, not the first one close enough', () => {
+  const list = [{ label: '90 days', secs: [59, 60, 61], values: [554, 548, 540] }, { label: 'All time', secs: [59, 60, 61], values: [573, 568, 560] }];
+  expect(against(make({ power_curve: { list } }), 'ride', [60])[0]).toMatchObject({ now: 548, best: 568 });
+});
+
+it('checks the next run race against recent running', () => {
+  const run = (day: string, km: number) => ({ id: day, type: 'Run', start_date_local: `${day}T08:00:00`, distance: km * 1000, moving_time: 3000 });
+  const m = buildModel({ activities: { activities: [run('2026-06-01', 12), run('2026-03-01', 20)] } }, [{ id: 1, name: 'City Half', category: 'RACE_A', type: 'Run', distance: 20000, start_date_local: '2026-06-20T09:00:00' }], {}, '2026-06-10');
+  const c = raceCheck(m)!;
+  expect(c).toMatchObject({ days: 10, since: 9 });
+  expect(c.checks.map((x) => x.have)).toEqual([12, 3, 1]);
 });

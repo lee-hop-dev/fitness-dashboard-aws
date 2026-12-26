@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { SPORT_NAME, curveAt, lastDay, recent, total, weekly, type Curve, type Model, type Session, type Sport } from '../data/model';
+import { against } from '../data/bests';
 import { shortDay } from '../lib/dates';
 import { clock, duration, effort, num, pace, signed, split500 } from '../lib/format';
+import { PACE_CURVE, POWER_CURVE, atLeast } from '../lib/scales';
 import { SPORT_COLOR } from '../theme';
+import { BestGap, gapLine } from '../ui/BestGap';
 import { Bars, LineChart } from '../ui/charts';
 import { Choice } from '../ui/Choice';
 import { Rows, SessionRow, Stats } from '../ui/parts';
@@ -26,12 +29,19 @@ function CurveChart({ curves, run }: { curves: Curve[]; run: boolean }) {
   const fmt = run ? (v: number) => `${clock(v)} /km` : (v: number) => `${Math.round(v)} W`;
   const nowAt = new Map(now?.x.map((x, i) => [x, now.y[i]!]));
   const marks = (run ? [400, 1000, 5000, 21097] : [1, 15, 60, 300, 1200, 3600]).filter((x) => x >= keep[0]!.x && x <= keep.at(-1)!.x);
-  return <LineChart label={run ? 'Pace curve' : 'Power curve'} height={220} xs={xs} flip={run} min={run ? undefined : 0} at={(i) => (run ? far(Math.round(keep[i]!.x)) : effort(keep[i]!.x))}
+  return <LineChart label={run ? 'Pace curve' : 'Power curve'} height={260} xs={xs} flip={run} axis={run ? PACE_CURVE : POWER_CURVE} at={(i) => (run ? far(Math.round(keep[i]!.x)) : effort(keep[i]!.x))}
     ticks={marks.map((x) => [(Math.log(x) - lo) / (hi - lo), run ? far(x).replace(' marathon', '') : effort(x)])}
     lines={[
       ...(ever ? [{ name: 'All time', color: '#ffffff99', width: 1.8, values: keep.map(({ x, i }) => y(x, ever.y[i]!)), format: fmt }] : []),
       ...(now ? [{ name: '90 days', color: run ? SPORT_COLOR.run : SPORT_COLOR.ride, fill: true, values: keep.map(({ x }) => { const v = nowAt.get(x); return v === undefined ? null : y(x, v); }), format: fmt }] : []),
     ]} />;
+}
+
+/** Time is held in seconds and marked in whole hours. */
+function volumeAxis(key: 'km' | 'secs' | 'load', sport: Sport, v: number[]) {
+  if (key === 'secs') return atLeast(v, 0, sport === 'ride' ? 18000 : 10800, 3600, (s) => `${s / 3600} h`);
+  if (key === 'load') return atLeast(v, 0, sport === 'ride' ? 400 : 200, sport === 'ride' ? 100 : 50);
+  return sport === 'ride' ? atLeast(v, 0, 200, 50) : atLeast(v, 0, 30, 10);
 }
 
 function Volume({ list, m, sport }: { list: Session[]; m: Model; sport: Sport }) {
@@ -40,7 +50,7 @@ function Volume({ list, m, sport }: { list: Session[]; m: Model; sport: Sport })
   const text = (v: number) => (key === 'km' ? `${num(v)} km` : key === 'load' ? `${num(v)} TSS` : duration(v));
   return (
     <section><div className="row-head"><h3>Weekly volume, 12 weeks</h3><Choice label="Measure" value={key} set={setKey} options={sport === 'gym' ? [['secs', 'Time'], ['load', 'TSS']] : [['km', 'km'], ['secs', 'Time'], ['load', 'TSS']]} /></div>
-      <Bars height={120} color={SPORT_COLOR[sport]} label="Weekly volume" bars={w.map((x, i) => ({ value: x.value, title: `Week of ${shortDay(x.start, m.today)}: ${text(x.value)}`, label: <small>{i % 2 ? '' : shortDay(x.start)}</small> }))} />
+      <Bars height={170} color={SPORT_COLOR[sport]} label="Weekly volume" axis={volumeAxis(key, sport, w.map((x) => x.value))} bars={w.map((x, i) => ({ value: x.value, title: `Week of ${shortDay(x.start, m.today)}: ${text(x.value)}`, label: <small>{i % 2 ? '' : shortDay(x.start)}</small> }))} />
     </section>
   );
 }
@@ -68,14 +78,13 @@ export function SportPanel({ id, m, open }: { id: string; m: Model; open: Open }
   const r = recent(m, sport, 90);
   const now = lastDay(m);
   const curves = run ? m.pace : m.power;
-  const ever = curves.find((c) => c.allTime);
   const ninety = curves.find((c) => !c.allTime);
   const powered = r.filter((s) => s.watts !== null);
   const per = (v: number) => (r.length ? v / r.length : 0);
   const km = total(r, 'km');
   const secs = total(r, 'secs');
-  const cell = (v: number | null, x: number) => (v === null ? '' : run ? clock(v) : `${Math.round(v)} W${m.weight ? ` (${num(v / m.weight, 1)}/kg)` : ''}`) || (x ? 'None' : '');
-  const best = (run ? RUN_X : RIDE_X).flatMap((x) => { const a = curveAt(ninety, x); const b = curveAt(ever, x); return a === null && b === null ? [] : [{ x, a, b }]; });
+  const label = (x: number) => (run ? far(x) : effort(x));
+  const best = against(m, sport as 'ride' | 'run', run ? RUN_X : RIDE_X);
   return (
     <article className="detail">
       <h2>{SPORT_NAME[sport]}</h2>
@@ -85,7 +94,10 @@ export function SportPanel({ id, m, open }: { id: string; m: Model; open: Open }
         now?.ctl != null && [num(now.ctl, 1), 'Fitness, all sports'], now?.form != null && [signed(now.form), 'Form, all sports'],
       ]} />
       <section><h3>{run ? 'Pace curve' : 'Power curve'}</h3><CurveChart curves={curves} run={run} /></section>
-      {best.length > 0 && <section><h3>Best efforts</h3><div className="scroll-x"><table><thead><tr><th>{run ? 'Distance' : 'Length'}</th><th>90 days</th><th>All time</th></tr></thead><tbody>{best.map((b) => <tr key={b.x}><td>{run ? far(b.x) : effort(b.x)}</td><td>{cell(b.a, b.x)}</td><td>{cell(b.b, b.x)}</td></tr>)}</tbody></table></div></section>}
+      {best.length > 0 && <section><h3>How close to your best</h3><p>{gapLine(best, label)}</p>
+        <BestGap rows={best} name={label} color={SPORT_COLOR[sport]} onOpen={open} known={(k) => m.sessions.some((s) => s.id === k)} show={(v) => (run ? clock(v) : `${num(v)} W`)} />
+        {!run && m.weight !== null && <p className="foot">At {num(m.weight, 1)} kg, your 90-day best for 5 minutes is {num((curveAt(ninety, 300) ?? 0) / m.weight, 1)} W/kg and for 20 minutes {num((curveAt(ninety, 1200) ?? 0) / m.weight, 1)} W/kg.</p>}
+      </section>}
       <section><h3>Last 90 days</h3>
         <Stats cols={4} items={[[num(r.length), run ? 'Runs' : 'Rides'], [`${num(km)}`, 'km'], [secs ? duration(secs) : '0', 'Time'], [num(total(r, 'load')), 'TSS'],
           r.length > 0 && [num(per(km), 1), 'km each'], r.length > 0 && [duration(per(secs)), 'Each'], r.length > 0 && [num(per(total(r, 'load'))), 'TSS each'],
@@ -116,7 +128,7 @@ function RowGym({ m, open }: { m: Model; open: Open }) {
         <Rows items={([['2 km', two && `${clock(two.secs!)}, ${each(two)} /500m`], ['5 km', five && `${clock(five.secs!)}, ${each(five)} /500m`], ['60 minutes', hour && `${num(hour.km!, 1)} km, ${each(hour)} /500m`]] as [string, string | undefined][]).map(([a, b]) => [a, b ?? 'Not rowed'])} />
         <p className="foot">Taken from whole sessions close to that length.</p>
       </section>
-      {timed.length > 1 && <section><h3>Split for every row</h3><LineChart label="Row split" height={130} flip at={(i) => shortDay(timed[i]!.day, m.today)} ticks={[[0, shortDay(timed[0]!.day, m.today)], [1, shortDay(timed.at(-1)!.day, m.today)]]} lines={[{ name: 'Split', unit: '/500m', color: SPORT_COLOR.row, values: timed.map((s) => (s.secs! / (s.km! * 1000)) * 500), format: clock }]} /></section>}
+      {timed.length > 1 && <section><h3>Split for every row</h3><LineChart label="Row split" height={190} flip axis={atLeast(timed.map((s) => (s.secs! / (s.km! * 1000)) * 500), 105, 165, 15, clock)} at={(i) => shortDay(timed[i]!.day, m.today)} ticks={[[0, shortDay(timed[0]!.day, m.today)], [1, shortDay(timed.at(-1)!.day, m.today)]]} lines={[{ name: 'Split', unit: '/500m', color: SPORT_COLOR.row, values: timed.map((s) => (s.secs! / (s.km! * 1000)) * 500), format: clock }]} /></section>}
       <YearSoFar m={m} sport="row" />
       <Volume list={rows} m={m} sport="row" />
       <Recent list={rows} m={m} open={open} name="rows" />

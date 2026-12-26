@@ -1,5 +1,5 @@
 import { addDays, daysBetween, weekStart } from '../lib/dates';
-import type { RawActivity, RawCurve, RawDashboard, RawEvent, RawSegments, Segment } from './types';
+import type { RawActivity, RawCurveSet, RawDashboard, RawEvent, RawSegments, Segment } from './types';
 
 export type Sport = 'ride' | 'run' | 'row' | 'gym' | 'other';
 export const SPORTS: Sport[] = ['ride', 'run', 'row', 'gym', 'other'];
@@ -36,7 +36,9 @@ export interface Planned {
   load: number | null; intensity: number | null; secs: number | null; km: number | null; notes: string; rest: boolean;
 }
 export interface Totals { count: number; km: number; hours: number; load: number; climb: number }
-export interface Curve { label: string; allTime: boolean; x: number[]; y: number[] }
+/** Where a best effort came from. */
+export interface Origin { id: string; name: string; day: string }
+export interface Curve { label: string; allTime: boolean; x: number[]; y: number[]; from: (Origin | null)[] }
 export interface Model {
   today: string; generatedAt: Date | null; year: number;
   sessions: Session[]; days: Day[]; plan: Planned[];
@@ -99,11 +101,12 @@ export function toPlanned(e: RawEvent): Planned | null {
   };
 }
 
-function toCurves(list: RawCurve[] | undefined, axis: 'secs' | 'distance'): Curve[] {
-  return (list ?? []).flatMap((c) => {
+function toCurves(set: RawCurveSet | undefined, axis: 'secs' | 'distance'): Curve[] {
+  return (set?.list ?? []).flatMap((c) => {
     const xs = c[axis] ?? [];
     const x: number[] = [];
     const y: number[] = [];
+    const from: (Origin | null)[] = [];
     xs.forEach((v, i) => {
       const q = pos(c.values?.[i]);
       // Pace curves repeat the last time once a runner has gone no further, which
@@ -111,8 +114,11 @@ function toCurves(list: RawCurve[] | undefined, axis: 'secs' | 'distance'): Curv
       if (q === null || (axis === 'distance' && y.length > 0 && q <= y[y.length - 1]!)) return;
       x.push(v);
       y.push(q);
+      const id = c.activity_id?.[i];
+      const a = id ? set?.activities?.[id] : undefined;
+      from.push(id && a?.start_date_local ? { id, name: untag((a.name ?? '').replace(/^Zwift - /, '')) || 'Session', day: a.start_date_local.slice(0, 10) } : null);
     });
-    return x.length > 1 ? [{ label: c.label ?? '', allTime: /all/i.test(c.label ?? ''), x, y }] : [];
+    return x.length > 1 ? [{ label: c.label ?? '', allTime: /all/i.test(c.label ?? ''), x, y, from }] : [];
   });
 }
 
@@ -133,6 +139,14 @@ export function buildModel(dash: RawDashboard, events: RawEvent[], seg: RawSegme
       hrv: pos(w.hrv), rhr: pos(w.restingHR), sleep: sleep === null ? null : sleep / 3600, weight: pos(w.weight),
     };
   }).filter((d) => d.day <= today);
+  // Intervals.icu counts today's planned workout as if it were done, which adds
+  // fatigue nobody has yet. Until the session is recorded, today is left out.
+  const last = wellness.find((w) => String(w.date ?? w.id) === today);
+  const doneToday = sessions.filter((s) => s.day === today).reduce((t, s) => t + (s.load ?? 0), 0);
+  if (last && (n(last.ctlLoad) ?? 0) > doneToday + 1) {
+    const d = days.at(-1)!;
+    d.ctl = d.atl = d.form = d.ramp = null;
+  }
 
   const ytd = bySport(zero);
   const ytdAll = zero();
@@ -165,7 +179,7 @@ export function buildModel(dash: RawDashboard, events: RawEvent[], seg: RawSegme
     plan: events.flatMap((e) => toPlanned(e) ?? []).filter((e) => e.day >= today).sort((a, b) => a.day.localeCompare(b.day)),
     ftp: pos(rideSet?.ftp), eftp: pos(info.find((i) => i.type === 'Ride')?.eftp), runEftp: pos(info.find((i) => i.type === 'Run')?.eftp),
     wPrime: pos(info.find((i) => i.type === 'Ride')?.wPrime), weight: latest((a) => a.icu_weight), thresholdSpeed: pos(runSet?.threshold_pace),
-    power: toCurves(dash.power_curve?.list, 'secs'), pace: toCurves(dash.pace_curve?.list, 'distance'),
+    power: toCurves(dash.power_curve, 'secs'), pace: toCurves(dash.pace_curve, 'distance'),
     segments: { ride: seg.cycling ?? [], run: seg.running ?? [] },
   };
 }
@@ -203,9 +217,14 @@ export function monthly(m: Model, sport: Sport) {
 }
 
 /** The value a curve holds at `x`, only when the curve really has a point there. */
-export function curveAt(c: Curve | undefined, x: number): number | null {
-  if (!c) return null;
+/** The curve's nearest point to a length or distance, if it has one within 3%. */
+export function curveIndex(c: Curve | undefined, x: number): number {
+  if (!c) return -1;
   let best = -1;
   c.x.forEach((v, i) => { if (best < 0 || Math.abs(v - x) < Math.abs(c.x[best]! - x)) best = i; });
-  return best >= 0 && Math.abs(c.x[best]! - x) <= x * 0.03 ? c.y[best]! : null;
+  return best >= 0 && Math.abs(c.x[best]! - x) <= x * 0.03 ? best : -1;
+}
+export function curveAt(c: Curve | undefined, x: number): number | null {
+  const i = curveIndex(c, x);
+  return i < 0 ? null : c!.y[i]!;
 }

@@ -139,6 +139,7 @@ export function StarField({ model, view, filter, paused, root, onOpen }: Props) 
       const scene: Scene = { boxes, width: W, height: H, spin, filter: f, nights, span };
       c.setTransform(q, 0, 0, q, 0, 0);
       c.clearRect(0, 0, W, H);
+      if (v === 'year' && boxes[0]) { const b = boxes[0]; c.fillStyle = 'rgba(7,11,28,.86)'; c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = 1; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 20); c.fill(); c.stroke(); }
       axes(v);
       const jump = !at || quiet;
       at ??= stars.map(() => [0, 0, 1, 1]);

@@ -1,5 +1,15 @@
 # V2 Dashboard Changelog
 
+## 26 December 2026: clearer charts and a new session view
+
+- **Wrong:** today's fitness, fatigue and readiness counted the planned session as already done, because Intervals.icu projects it. Readiness read 61 when it was 76. **Fix:** today is left out until the session is recorded.
+- **Wrong:** the 90-day line in a session's best-effort chart used the first close length, not the nearest. **Fix:** both use one lookup, with a test.
+- **Charts:** every chart now has marks up the side and along the bottom. Each measure keeps one scale per sport, such as 0 to 400 W for ride power in 50s, so sessions compare by eye.
+- **Session view:** full width, with headline figures and map together, an FTP line, rank against other sessions of the same kind, and three best-effort lines.
+- **Now against best:** each effort shows as a share of the best ever, with the month it was set.
+- **Design:** the photo shows on every page behind glass cards. The star field is only on Year, in its own panel. Readiness shows its parts. Racing checks recent running against the next run race.
+- **Checked:** 31 unit tests, best efforts compared with the source file, every page and four session types at two widths with real data, and the interaction and accessibility run. No cost change.
+
 ## 26 December 2026: the new Training OS
 
 - **New site:** a React app in `app/` replaces the eight separate pages and the sidebar. Six pages slide left and right: Today, Fitness, Ride and run, Body, Racing, Year. Sessions, workouts and sport detail open in panels over them.

@@ -1,6 +1,6 @@
 import { addDays, daysBetween, longDay, weekday } from '../lib/dates';
 import { num, plural } from '../lib/format';
-import { lastDay, lastReading, mean, nextRace, readings, recent, total, type Model } from './model';
+import { lastDay, lastReading, mean, nextRace, readings, recent, total, type Model, type Planned, type Sport } from './model';
 
 export type Headline = [string, string];
 
@@ -9,7 +9,8 @@ export type Headline = [string, string];
  * HRV count only with readings in the last few days. Otherwise the score is
  * rescaled to what is there. With no fitness data there is no score.
  */
-export function readiness(m: Model): { score: number; basis: string } | null {
+export interface Ready { score: number; basis: string; parts: { name: string; score: number | null; share: number }[] }
+export function readiness(m: Model): Ready | null {
   const now = lastDay(m);
   if (!now || now.form === null) return null;
   const clamp = (v: number) => Math.max(0, Math.min(100, v));
@@ -20,10 +21,12 @@ export function readiness(m: Model): { score: number; basis: string } | null {
   if (sleep.length) { parts.push({ w: 0.3, s: clamp((mean(sleep)! / 8) * 100) }); used.push('sleep'); }
   const hrv = within('hrv', 7);
   if (hrv.length > 1) { parts.push({ w: 0.2, s: clamp(50 + (hrv[hrv.length - 1]! - hrv[0]!) * 0.5) }); used.push('HRV'); }
+  const part = (name: string, key: string, share: number) => ({ name, share, score: used.includes(key) ? Math.round(parts[used.indexOf(key)]!.s) : null });
   const weight = parts.reduce((t, p) => t + p.w, 0);
   return {
     score: Math.round(parts.reduce((t, p) => t + p.s * p.w, 0) / weight),
     basis: used.length === 1 ? 'on form alone' : `from ${used.slice(0, -1).join(', ')} and ${used[used.length - 1]}`,
+    parts: [part('Form', 'form', 50), part('Sleep', 'sleep', 30), part('HRV', 'HRV', 20)],
   };
 }
 
@@ -37,7 +40,36 @@ export function todayLine(m: Model): Headline {
   if (plan.some((p) => p.race)) return [lead, `It’s race day: ${plan.find((p) => p.race)!.title}.`];
   if (done.length) return [lead, `${plural(done.length, 'session')} done today.`];
   if (plan[0]?.rest) return [lead, 'It’s a rest day.'];
+  // Coming back to a sport after weeks away matters more than how fresh you are
+  const back = plan[0] ? sinceLast(m, plan[0].sport) : null;
+  if (plan.length === 1 && back !== null && back > 21) return [lead, `Up today: ${plan[0]!.title}, your first ${{ ride: 'ride', run: 'run', row: 'row', gym: 'gym session', other: 'session' }[plan[0]!.sport]} in ${back} days.`];
   return [lead, plan.length ? `Up today: ${plan.map((p) => p.title).join(', then ')}.` : 'Nothing is planned today.'];
+}
+
+/** Days since the last recorded session in a sport. */
+export function sinceLast(m: Model, sport: Sport): number | null {
+  const s = m.sessions.find((x) => x.sport === sport);
+  return s ? daysBetween(s.day, m.today) : null;
+}
+
+export interface RaceCheck { race: Planned; days: number; since: number | null; checks: { name: string; have: number; need: number | null; text: string }[] }
+/** What the last eight weeks say about the next run race. Distances only, with no made-up targets. */
+export function raceCheck(m: Model): RaceCheck | null {
+  const race = m.plan.find((p) => p.race && p.sport === 'run' && p.km);
+  if (!race) return null;
+  const from = addDays(m.today, -56);
+  const runs = m.sessions.filter((s) => s.sport === 'run' && s.day > from);
+  const month = runs.filter((s) => s.day > addDays(m.today, -28));
+  const longest = Math.max(0, ...runs.map((s) => s.km ?? 0));
+  const weekly = total(month, 'km') / 4;
+  return {
+    race, days: daysBetween(m.today, race.day), since: sinceLast(m, 'run'),
+    checks: [
+      { name: 'Longest run, 8 weeks', have: longest, need: race.km, text: `${num(longest, longest ? 1 : 0)} of ${num(race.km!, 1)} km` },
+      { name: 'Average week, 4 weeks', have: weekly, need: null, text: `${num(weekly, weekly ? 1 : 0)} km` },
+      { name: 'Runs, 4 weeks', have: month.length, need: null, text: String(month.length) },
+    ],
+  };
 }
 
 export function fitnessPeak(m: Model) {

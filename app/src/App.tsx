@@ -96,7 +96,7 @@ function Shell({ m }: { m: Model }) {
 
   return (
     <>
-      <div ref={root} className="app" inert={panelOpen}>
+      <div ref={root} className={`app ${route.view === 'year' ? '' : 'calm'}`} inert={panelOpen}>
         <div className="sky-wrap" aria-hidden="true"><div className="sky" style={{ transform: `translate3d(${4 - i * 1.6}%,0,0) scale(1.2)` }} /></div>
         <StarField model={m} view={route.view} filter={filter} paused={panelOpen} root={root} onOpen={openSession} />
         <div className="frame">
@@ -113,7 +113,7 @@ function Shell({ m }: { m: Model }) {
           </nav>
         </div>
       </div>
-      <Panel open={panelOpen} close={close} label={kept?.kind === 'session' ? 'Session detail' : kept?.kind === 'plan' ? 'Planned session' : kept?.kind === 'about' ? 'About' : 'More detail'}
+      <Panel wide={kept?.kind === 'session'} open={panelOpen} close={close} label={kept?.kind === 'session' ? 'Session detail' : kept?.kind === 'plan' ? 'Planned session' : kept?.kind === 'about' ? 'About' : 'More detail'}
         tools={session >= 0 && <><button className="round" disabled={session >= m.sessions.length - 1} onClick={() => openSession(m.sessions[session + 1]!.id)} aria-label="Older session"><Icon name="left" /></button><button className="round" disabled={session === 0} onClick={() => openSession(m.sessions[session - 1]!.id)} aria-label="Newer session"><Icon name="right" /></button></>}>
         {kept?.kind === 'session' && (session >= 0 ? <SessionPanel key={kept.id} s={m.sessions[session]!} m={m} /> : <p className="quiet">That session isn’t in the last 13 months.</p>)}
         {kept?.kind === 'plan' && (plan ? <PlanPanel p={plan} m={m} /> : <p className="quiet">That planned session has gone from your calendar.</p>)}

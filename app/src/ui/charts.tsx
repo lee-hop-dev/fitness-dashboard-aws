@@ -1,16 +1,24 @@
 import { useId, useState, type PointerEvent, type ReactNode } from 'react';
+import type { Axis } from '../lib/scales';
 
 type Y = (number | null)[];
 export interface Line { values: Y; color: string; name: string; unit?: string; fill?: boolean; width?: number; format?: (v: number) => string }
 interface LineProps {
   lines: Line[]; label: string; height: number; xs?: number[]; min?: number; max?: number; flip?: boolean;
-  band?: [number, number]; at?: (i: number) => string; ticks?: [number, string][]; hover?: number | null; onHover?: (i: number | null) => void; marks?: { x: number; label: string }[]; children?: ReactNode;
+  band?: [number, number]; at?: (i: number) => string; ticks?: [number, string][]; hover?: number | null; onHover?: (i: number | null) => void; axis?: Axis; refs?: { value: number; label: string }[];
 }
 
 const show = (l: Line, v: number) => (l.format ? l.format(v) : `${Math.round(v)}`) + (l.unit ? ` ${l.unit}` : '');
 
 /** Line chart with a readout. Gaps in the data are gaps in the line. */
-export function LineChart({ lines, label, height, xs, min, max, flip, band, at, ticks, hover, onHover, marks }: LineProps) {
+/** Marks up the side, with a faint line across for each. `f` is how far up, from 0 to 1. */
+export function Rules({ axis, flip }: { axis: Axis; flip?: boolean }) {
+  const lo = axis.ticks[0]!;
+  const span = axis.ticks.at(-1)! - lo || 1;
+  return <div className="rules" aria-hidden="true">{axis.ticks.map((t) => { const f = (t - lo) / span; return <span key={t} className={t === 0 ? 'zero' : ''} style={{ bottom: `${(flip ? 1 - f : f) * 100}%` }}><em>{axis.text ? axis.text(t) : t.toLocaleString('en-GB')}</em></span>; })}</div>;
+}
+
+export function LineChart({ lines, label, height, xs, min, max, flip, band, at, ticks, hover, onHover, axis, refs }: LineProps) {
   const [own, setOwn] = useState<number | null>(null);
   const id = useId();
   const i = hover === undefined ? own : hover;
@@ -18,13 +26,14 @@ export function LineChart({ lines, label, height, xs, min, max, flip, band, at, 
   const n = Math.max(...lines.map((l) => l.values.length));
   const all = lines.flatMap((l) => l.values.filter((v): v is number => v !== null));
   if (all.length < 2) return <p className="quiet">Not enough data for this chart yet.</p>;
+  if (axis) { min = axis.ticks[0]!; max = axis.ticks.at(-1)!; }
   const lo0 = min ?? Math.min(...all);
   const hi0 = max ?? Math.max(...all);
   const pad = (hi0 - lo0 || 1) * 0.06;
   const lo = min ?? lo0 - pad;
   const hi = max ?? hi0 + pad;
   const x = (k: number) => (xs ? xs[k]! : n > 1 ? k / (n - 1) : 0) * 1000;
-  const y = (v: number) => { const f = (v - lo) / (hi - lo || 1); return (flip ? f : 1 - f) * 300; };
+  const y = (v: number) => { const f = axis ? Math.max(0, Math.min(1, (v - lo) / (hi - lo || 1))) : (v - lo) / (hi - lo || 1); return (flip ? f : 1 - f) * 300; };
   const path = (v: Y) => {
     let d = '';
     let pen = false;
@@ -42,8 +51,9 @@ export function LineChart({ lines, label, height, xs, min, max, flip, band, at, 
   const values = i === null ? [] : lines.flatMap((l) => { const v = l.values[i]; return v == null ? [] : [{ l, v }]; });
   const latest = lines.map((l) => { const v = [...l.values].reverse().find((q) => q !== null); return v == null ? '' : `${l.name} ${show(l, v)}`; }).filter(Boolean).join(', ');
   return (
-    <div className="chart">
+    <div className={`chart ${axis ? 'axed' : ''}`}>
       <div className="plot" style={{ height }} onPointerMove={move} onPointerDown={move} onPointerLeave={() => set(null)} data-noswipe>
+        {axis && <Rules axis={axis} flip={flip} />}
         <svg viewBox="0 0 1000 300" preserveAspectRatio="none" role="img" aria-label={`${label}. Latest: ${latest}.`}>
           <defs>{lines.map((l, k) => l.fill && <linearGradient key={k} id={`${id}${k}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={l.color} stopOpacity=".38" /><stop offset="1" stopColor={l.color} stopOpacity=".03" /></linearGradient>)}</defs>
           {band && <rect x="0" width="1000" y={Math.min(y(band[0]), y(band[1]))} height={Math.abs(y(band[0]) - y(band[1]))} fill="#fff" opacity=".1" />}
@@ -53,7 +63,7 @@ export function LineChart({ lines, label, height, xs, min, max, flip, band, at, 
               <path d={d} fill="none" stroke={l.color} strokeWidth={l.width ?? 2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             </g>); })}
         </svg>
-        {marks?.map((m) => <span key={m.label} className="mark" style={{ left: `${m.x * 100}%` }}>{m.label}</span>)}
+        {refs?.map((r) => <span key={r.label} className="ref" style={{ top: `${y(r.value) / 3}%` }}><em>{r.label}</em></span>)}
         {i !== null && <span className="cursor" style={{ left: `${x(i) / 10}%` }} />}
         {i !== null && values.length > 0 && (
           <div className="readout" style={x(i) > 500 ? { right: `${102 - x(i) / 10}%` } : { left: `${2 + x(i) / 10}%` }}>
@@ -66,8 +76,16 @@ export function LineChart({ lines, label, height, xs, min, max, flip, band, at, 
 }
 
 export interface Bar { value: number; label?: ReactNode; top?: string; color?: string; title: string; parts?: { value: number; color: string }[]; onClick?: () => void }
-export function Bars({ bars, height, color, label }: { bars: Bar[]; height: number; color: string; label: string }) {
-  const max = Math.max(1, ...bars.map((b) => b.value));
+export function Bars({ bars, height, color, label, axis }: { bars: Bar[]; height: number; color: string; label: string; axis?: Axis }) {
+  const max = axis ? axis.ticks.at(-1)! : Math.max(1, ...bars.map((b) => b.value));
+  if (axis) return (
+    <div className="chart axed" role="group" aria-label={label}>
+      <div className="plot" style={{ height }}><Rules axis={axis} />
+        <div className="bars">{bars.map((b, k) => <div key={k} className="bar-cell" title={b.title} role="img" aria-label={b.title}>
+          <span className="bar" style={{ height: `${b.value > 0 ? Math.max(1.5, (b.value / max) * 100) : 0}%`, background: b.parts ? undefined : b.color ?? color }}>{b.parts?.filter((p) => p.value > 0).map((p, j) => <i key={j} style={{ flexGrow: p.value, background: p.color }} />)}</span></div>)}</div>
+      </div>
+      {bars.some((b) => b.label) && <div className="bars names">{bars.map((b, k) => <div key={k} className="bar-cell"><span className="bar-label">{b.label}</span></div>)}</div>}
+    </div>);
   return (
     <div className="bars" role="group" aria-label={label}>
       {bars.map((b, k) => {
@@ -90,4 +108,34 @@ export function Bars({ bars, height, color, label }: { bars: Bar[]; height: numb
 
 export function Legend({ items }: { items: [string, string][] }) {
   return <div className="legend">{items.map(([name, color]) => <span key={name}><i style={{ background: color }} />{name}</span>)}</div>;
+}
+
+export interface Dot { x: number; y: number; color: string; id: string; title: string; text: string; big?: boolean }
+/** Every session as a dot, with an axis each way. Tap one to open it. */
+export function Dots({ dots, x, y, ticks, height, label, flip, xTitle, onOpen }: { dots: Dot[]; x: [number, number]; y: Axis; ticks: [number, string][]; height: number; label: string; flip?: boolean; xTitle?: string; onOpen: (id: string) => void }) {
+  const [hot, setHot] = useState<number | null>(null);
+  const lo = y.ticks[0]!;
+  const span = y.ticks.at(-1)! - lo;
+  const clamp = (v: number) => Math.max(0, Math.min(1, v));
+  const px = (d: Dot) => clamp((d.x - x[0]) / (x[1] - x[0] || 1));
+  const py = (d: Dot) => { const f = clamp((d.y - lo) / span); return flip ? f : 1 - f; };
+  const near = (e: { clientX: number; clientY: number; currentTarget: HTMLElement }) => {
+    const b = e.currentTarget.getBoundingClientRect();
+    let best: number | null = null;
+    let gap = 24 * 24;
+    dots.forEach((d, k) => { const g = (px(d) * b.width - (e.clientX - b.left)) ** 2 + (py(d) * b.height - (e.clientY - b.top)) ** 2; if (g < gap) { gap = g; best = k; } });
+    return best;
+  };
+  const h = hot === null ? null : dots[hot];
+  return (
+    <div className="chart axed">
+      <div className="plot" style={{ height, cursor: h ? 'pointer' : undefined }} onPointerMove={(e) => setHot(near(e))} onPointerLeave={() => setHot(null)} onClick={(e) => { const k = near(e); if (k !== null) onOpen(dots[k]!.id); }}>
+        <Rules axis={y} flip={flip} />
+        <svg role="img" aria-label={`${label}. ${dots.length} sessions.`}>{dots.map((d, k) => <circle key={d.id} cx={`${px(d) * 100}%`} cy={`${py(d) * 100}%`} r={k === hot ? 7 : d.big ? 5 : 3.6} fill={d.color} fillOpacity={k === hot ? 1 : 0.72} stroke={k === hot ? '#fff' : 'none'} strokeWidth="2" />)}</svg>
+        {h && <div className="readout" style={{ ...(px(h) > 0.5 ? { right: `${103 - px(h) * 100}%` } : { left: `${3 + px(h) * 100}%` }), top: `${Math.min(70, py(h) * 100)}%` }}><b>{h.title}</b><span>{h.text}</span></div>}
+      </div>
+      <div className="ticks">{ticks.map(([f, t]) => <span key={f} style={{ left: `${f * 100}%`, transform: `translateX(${f < 0.03 ? 0 : f > 0.97 ? -100 : -50}%)` }}>{t}</span>)}</div>
+      {xTitle && <p className="axis-title">{xTitle}</p>}
+    </div>
+  );
 }

@@ -1,5 +1,5 @@
 import { renderRing, renderLineChart, renderSparkline } from '/assets/js/charts-new.js';
-import { calculateReadiness, getReadinessMessage, getReadinessColor } from '/assets/js/readiness.js';
+import { calculateReadiness, getReadinessMessage, getReadinessColor } from '/assets/js/readiness.js?v=20261226-1';
 import { getSportGlyph, getSportColor, formatDuration, formatDistance, formatPower, formatHeartRate, formatRelativeTime } from '/assets/js/sport-helpers.js';
 
 // WP5: single memoised fetch for upcoming_events.json (previously fetched 3x per load)
@@ -408,7 +408,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('hero-ctl-delta').textContent = (ctlDelta > 0 ? '+' : '') + ctlDelta.toFixed(1) + ' · 7d';
       document.getElementById('hero-ctl-delta').className = 'hero-card-delta ' + (ctlDelta > 0 ? 'positive' : 'negative');
       
-      const ctlData = recent.map(d => d.ctl || 0).reverse();
+      const ctlData = recent.map(d => d.ctl || 0);
       renderSparkline(document.getElementById('hero-ctl-spark'), {
         data: ctlData,
         color: 'var(--accent)',
@@ -423,7 +423,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('hero-atl-delta').textContent = (atlDelta > 0 ? '+' : '') + atlDelta.toFixed(1) + ' · 7d';
       document.getElementById('hero-atl-delta').className = 'hero-card-delta ' + (atlDelta > 0 ? 'positive' : 'negative');
       
-      const atlData = recent.map(d => d.atl || 0).reverse();
+      const atlData = recent.map(d => d.atl || 0);
       renderSparkline(document.getElementById('hero-atl-spark'), {
         data: atlData,
         color: 'var(--accent-2)',
@@ -437,51 +437,35 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('hero-tsb-value').textContent = (tsb > 0 ? '+' : '') + tsb.toFixed(1);
       document.getElementById('hero-tsb-delta').textContent = 'optimal range';
       
-      const tsbData = recent.map(d => d.tsb || ((d.ctl || 0) - (d.atl || 0))).reverse();
+      const tsbData = recent.map(d => d.tsb || ((d.ctl || 0) - (d.atl || 0)));
       renderSparkline(document.getElementById('hero-tsb-spark'), {
         data: tsbData,
         color: 'var(--accent-3)',
         fill: false
       });
       
-      // HRV
-      const hrv = latest.hrv || 0;
-      const hrv7d = recent.slice(-7).reduce((sum, d) => sum + (d.hrv || 0), 0) / 7; // Last 7 days
-      document.getElementById('hero-hrv-value').textContent = hrv.toFixed(0);
-      document.getElementById('hero-hrv-delta').textContent = hrv7d.toFixed(0) + ' · 7d avg';
-      
-      const hrvData = recent.map(d => d.hrv || 0).reverse();
-      renderSparkline(document.getElementById('hero-hrv-spark'), {
-        data: hrvData,
-        color: 'var(--accent)',
-        fill: true
-      });
-      
-      // Sleep
-      const sleep = latest.sleep || 0;
-      const sleep7d = recent.slice(-7).reduce((sum, d) => sum + (d.sleep || 0), 0) / 7; // Last 7 days
-      document.getElementById('hero-sleep-value').textContent = sleep.toFixed(1) + 'h';
-      document.getElementById('hero-sleep-delta').textContent = sleep7d.toFixed(1) + 'h · 7d avg';
-      
-      const sleepData = recent.map(d => d.sleep || 0).reverse();
-      renderSparkline(document.getElementById('hero-sleep-spark'), {
-        data: sleepData,
-        color: 'var(--accent-3)',
-        fill: true
-      });
-      
-      // Resting HR
-      const rhr = latest.resting_hr || 0;
-      const rhr7d = recent.slice(-7).reduce((sum, d) => sum + (d.resting_hr || 0), 0) / 7; // Last 7 days
-      document.getElementById('hero-rhr-value').textContent = rhr > 0 ? rhr.toFixed(0) : '—';
-      document.getElementById('hero-rhr-delta').textContent = rhr7d > 0 ? (rhr7d.toFixed(0) + ' · 7d avg') : '—';
-      
-      const rhrData = recent.map(d => d.resting_hr || 0).reverse();
-      renderSparkline(document.getElementById('hero-rhr-spark'), {
-        data: rhrData,
-        color: 'var(--accent-2)',
-        fill: false
-      });
+      // HRV, sleep and resting HR come from the watch, so they can go missing
+      renderWatchCard('hrv', 'hrv', v => v.toFixed(0), 'var(--accent)', true);
+      renderWatchCard('sleep', 'sleep', v => v.toFixed(1) + 'h', 'var(--accent-3)', true);
+      renderWatchCard('rhr', 'resting_hr', v => v.toFixed(0), 'var(--accent-2)', false);
+
+      // Shows the latest reading. The chip gives the 7-day average, or the date
+      // of the last reading when there has been none in the last 7 days.
+      function renderWatchCard(id, field, format, color, fill) {
+        const has = d => d[field] != null && d[field] > 0;
+        const last = [...data.wellness.recent].reverse().find(has);
+        const week = recent.slice(-7).filter(has);
+        const valueEl = document.getElementById(`hero-${id}-value`);
+        valueEl.textContent = last ? format(last[field]) : '—';
+        valueEl.style.opacity = week.length ? '' : '0.45';
+        const avg = week.reduce((sum, d) => sum + d[field], 0) / week.length;
+        document.getElementById(`hero-${id}-delta`).textContent =
+          week.length ? `${format(avg)} · 7d avg` : last ? `last ${shortDate(last.date)}` : 'no data';
+        const trend = recent.filter(has).map(d => d[field]);
+        if (trend.length > 1) {
+          renderSparkline(document.getElementById(`hero-${id}-spark`), { data: trend, color, fill });
+        }
+      }
     }
     
     // 4. Render Fitness Trend Chart with Legend
@@ -933,9 +917,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       const recent7d = wellness.slice(-7);
       
       // Populate stats row
-      document.getElementById('health-hrv-current').textContent = latest.hrv ? latest.hrv.toFixed(0) : '—';
-      document.getElementById('health-rhr').textContent = latest.resting_hr ? latest.resting_hr.toFixed(0) + ' bpm' : '—';
-      document.getElementById('health-sleep').textContent = latest.sleep ? latest.sleep.toFixed(1) + 'h' : '—';
+      // Older than 7 days: add the date, so it does not read as today's value
+      const withDate = (field, text) => {
+        if (recent7d.some(w => w[field] != null)) return text;
+        const last = [...wellness].reverse().find(w => w[field] != null);
+        return last ? `${text} (${shortDate(last.date)})` : text;
+      };
+      document.getElementById('health-hrv-current').textContent = latest.hrv ? withDate('hrv', latest.hrv.toFixed(0)) : '—';
+      document.getElementById('health-rhr').textContent = latest.resting_hr ? withDate('resting_hr', latest.resting_hr.toFixed(0) + ' bpm') : '—';
+      document.getElementById('health-sleep').textContent = latest.sleep ? withDate('sleep', latest.sleep.toFixed(1) + 'h') : '—';
       
       // Render 90d sparklines in stats row
       const recent90d = wellness.slice(-90);
@@ -1175,6 +1165,11 @@ document.addEventListener('DOMContentLoaded', async () => {
           }
         }
       });
+    }
+    
+    // Helper: '2026-11-06' -> '6 Nov'
+    function shortDate(iso) {
+      return new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     }
     
     // Helper: Get latest non-null wellness values (matches data-loader.js pattern)

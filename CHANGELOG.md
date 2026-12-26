@@ -1,5 +1,13 @@
 # V2 Dashboard Changelog
 
+## 26 December 2026: watch data on the overview page
+
+Garmin HRV, sleep, resting HR and steps stopped reaching Intervals.icu after 6 November. That is upstream of this repo. It exposed three faults here:
+
+- **Readiness read the oldest days, not the newest.** `recent` is oldest first, but `calculateReadiness()` took `slice(0, 3)` and `[0]`, so sleep and HRV came from about six months ago. It now uses the last 3 and 7 days, and drops a part that has no readings.
+- **Old readings looked current.** 6 November values showed with a "0 · 7d avg" chip. The chip now gives the date of the last reading.
+- **Overview sparklines ran backwards.** The data was already in date order and was reversed before drawing.
+
 ## 26 December 2026: deploy automation, alerts and cost controls
 
 - **Deploys:** merging to `main` now deploys through GitHub Actions with a short-lived AWS login. No AWS keys are stored in GitHub. CloudShell is no longer needed for routine deploys.

@@ -454,9 +454,10 @@ function initMap(latlng, powerArr, hrArr, sport, ftp, hrmax) {
   }
 
   _leafletMap = L.map('activity-map',{zoomControl:true,preferCanvas:true});
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
-    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>',
-    subdomains:'abcd', maxZoom:20, crossOrigin:true
+  // OpenStreetMap's own tiles need no key. Their policy requires the visible credit.
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom:19, crossOrigin:true
   }).addTo(_leafletMap);
 
   _leafletMap.invalidateSize(false);
@@ -2215,8 +2216,9 @@ async function init() {
 
   const syncEl=document.getElementById('last-sync');
   if(syncEl&&data.synced_at) {
-    const d=new Date(data.synced_at);
-    syncEl.textContent=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' sync';
+    // Older stream files hold "+00:00Z", which Date cannot parse; drop the stray Z.
+    const d=new Date(String(data.synced_at).replace(/([+-]\d{2}:\d{2})Z$/,'$1'));
+    if(!isNaN(d)) syncEl.textContent=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' sync';
   }
 
   const badge=document.getElementById('sport-badge');

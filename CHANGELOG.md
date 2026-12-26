@@ -1,5 +1,18 @@
 # V2 Dashboard Changelog
 
+## 26 December 2026: activity maps showed "API KEY REQUIRED"
+
+- **Cause:** CARTO's map tiles now need a key.
+- **Fix:** switched to OpenStreetMap's own tiles, which need no key and cost nothing. `activity-page.js` bumped to `?v=20261226-2`.
+- **Checked:** rendered a virtual ride and an outdoor run in a browser.
+
+## 26 December 2026: activity page "Invalid Date sync"
+
+- **Wrong:** the sidebar sync line on every activity page read "Invalid Date sync".
+- **Cause:** `sync_streams_14d()` wrote `synced_at` as `isoformat() + "Z"`. The time already ends in `+00:00`, giving `+00:00Z`, which JavaScript cannot parse.
+- **Fix:** the collector now writes `isoformat()` alone. The page strips a stray `Z` after an offset, so stream files already in S3 still work. If the date cannot be read, the sync line is left unchanged and never shows "Invalid Date". `activity-page.js` bumped to `?v=20261226-1`.
+- **Checked:** `node --check` and `python -m compileall cdk`. Not tested in a browser or against live S3 files.
+
 ## 26 December 2026: deploy automation, alerts and cost controls
 
 - **Deploys:** merging to `main` now deploys through GitHub Actions with a short-lived AWS login. No AWS keys are stored in GitHub. CloudShell is no longer needed for routine deploys.

@@ -996,7 +996,7 @@ def sync_streams_14d(api_key: str, access_token: str) -> dict:
             payload = {
                 # ── Identity ──────────────────────────────────────────────────
                 "activity_id":      activity_id,
-                "synced_at":        datetime.now(timezone.utc).isoformat() + "Z",
+                "synced_at":        datetime.now(timezone.utc).isoformat(),
                 "sport_type":       sport,
                 "strava_id":        str(strava_id) if strava_id else None,
                 # ── All Intervals pre-calculated fields (see _fetch_laps) ─────

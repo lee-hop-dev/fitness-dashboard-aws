@@ -10,6 +10,12 @@
 - **Pinned `aws-cdk-lib`** so a deploy builds the same template each time.
 - **Issues:** the `claude` label or an `@claude` comment starts Claude, which opens a pull request.
 
+## 26 December 2026: site password
+
+- **The whole site asks for a password**, including data files. A CloudFront function checks it, so there is no server and no meaningful cost.
+- **Set or change it:** AWS console, CloudFront, Functions, KeyValueStores, `training-os-site-password`, key `password`. Any username works. Until it is set, the site stays locked.
+- **The data API now needs an AWS sign-in.** It returned the same data to anyone. The pages use `dashboard.json`, so they are unaffected while the daily sync runs. If `dashboard.json` is more than 48 hours old, the pages can no longer fall back to the API.
+
 ## Session: 2026-07-16 — Performance Improvement Programme (branch: perf-improvements)
 
 **Rollback tag:** `pre-perf-work-20260716` (commit `5015ccb`)

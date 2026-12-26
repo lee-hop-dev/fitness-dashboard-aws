@@ -52,6 +52,27 @@ class FrontendStack(Stack):
             signing=cloudfront.Signing.SIGV4_NO_OVERRIDE,
         )
 
+        # ── Site password ─────────────────────────────────────────────────────
+        # The password is set by hand in the CloudFront console and never kept
+        # in this public repo.
+        password_store = cloudfront.KeyValueStore(
+            self,
+            "SitePasswordStore",
+            key_value_store_name="training-os-site-password",
+            comment="Holds the site password under the key: password",
+        )
+        password_fn = cloudfront.Function(
+            self,
+            "SitePasswordFunction",
+            function_name="training-os-site-password",
+            comment="Asks for the site password",
+            runtime=cloudfront.FunctionRuntime.JS_2_0,
+            code=cloudfront.FunctionCode.from_file(
+                file_path="fitness_dashboard_aws/edge/site_password.js"
+            ),
+            key_value_store=password_store,
+        )
+
         # ── CloudFront Distribution ───────────────────────────────────────────
         self.distribution = cloudfront.Distribution(
             self,
@@ -86,6 +107,12 @@ class FrontendStack(Stack):
                 compress=True,
                 allowed_methods=cloudfront.AllowedMethods.ALLOW_GET_HEAD_OPTIONS,
                 cached_methods=cloudfront.CachedMethods.CACHE_GET_HEAD_OPTIONS,
+                function_associations=[
+                    cloudfront.FunctionAssociation(
+                        function=password_fn,
+                        event_type=cloudfront.FunctionEventType.VIEWER_REQUEST,
+                    )
+                ],
             ),
             # Use all global edge locations (free tier covers 50 GB/mo transfer)
             price_class=cloudfront.PriceClass.PRICE_CLASS_ALL,

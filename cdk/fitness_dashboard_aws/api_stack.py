@@ -186,31 +186,33 @@ class ApiStack(Stack):
         )
 
         # ── Phase 3 routes ────────────────────────────────────────────────────
+        # These return the same data the site password protects, so they need an
+        # AWS sign-in. The pages read dashboard.json through CloudFront instead.
         activities = self.api.root.add_resource("activities")
-        activities.add_method("GET", query_integration)
+        activities.add_method("GET", query_integration, authorization_type=apigw.AuthorizationType.IAM)
         activity_id = activities.add_resource("{id}")
-        activity_id.add_method("GET", query_integration)
+        activity_id.add_method("GET", query_integration, authorization_type=apigw.AuthorizationType.IAM)
 
         wellness = self.api.root.add_resource("wellness")
-        wellness.add_method("GET", query_integration)
+        wellness.add_method("GET", query_integration, authorization_type=apigw.AuthorizationType.IAM)
 
         athlete = self.api.root.add_resource("athlete")
-        athlete.add_method("GET", query_integration)
+        athlete.add_method("GET", query_integration, authorization_type=apigw.AuthorizationType.IAM)
 
         power_curve = self.api.root.add_resource("power-curve")
-        power_curve.add_method("GET", query_integration)
+        power_curve.add_method("GET", query_integration, authorization_type=apigw.AuthorizationType.IAM)
 
         pace_curve = self.api.root.add_resource("pace-curve")
-        pace_curve.add_method("GET", query_integration)
+        pace_curve.add_method("GET", query_integration, authorization_type=apigw.AuthorizationType.IAM)
 
         hr_curve = self.api.root.add_resource("hr-curve")
-        hr_curve.add_method("GET", query_integration)
+        hr_curve.add_method("GET", query_integration, authorization_type=apigw.AuthorizationType.IAM)
 
         weekly_tss = self.api.root.add_resource("weekly-tss")
-        weekly_tss.add_method("GET", query_integration)
+        weekly_tss.add_method("GET", query_integration, authorization_type=apigw.AuthorizationType.IAM)
 
         ytd = self.api.root.add_resource("ytd")
-        ytd.add_method("GET", query_integration)
+        ytd.add_method("GET", query_integration, authorization_type=apigw.AuthorizationType.IAM)
 
         # ── Phase 7 routes ────────────────────────────────────────────────────
         strava = self.api.root.add_resource("strava")

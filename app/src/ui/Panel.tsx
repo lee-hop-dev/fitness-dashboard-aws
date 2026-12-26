@@ -14,6 +14,8 @@ export function Panel({ label, open, close, tools, wide, children }: { label: st
     document.documentElement.classList.add('locked');
     return () => { removeEventListener('keydown', key); document.documentElement.classList.remove('locked'); before?.focus({ preventScroll: true }); };
   }, [open, close]);
+  // One panel opening from another starts at the top too
+  useEffect(() => { box.current?.scrollTo(0, 0); }, [label]);
   return (
     <>
       <div className={`shade ${open ? 'on' : ''}`} onClick={close} aria-hidden="true" />

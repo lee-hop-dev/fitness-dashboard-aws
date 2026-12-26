@@ -1,5 +1,13 @@
 # V2 Dashboard Changelog
 
+## 26 December 2026: architecture joins the new site
+
+- **Wrong:** Architecture in the info panel opened the old page, and the old pages had no way back.
+- **Fix:** it is now a panel in the app, opened from Info. Old architecture addresses go there. Every page under `/classic/` has a button back to the new site, and the build fails if one is missing.
+- **Corrected:** the old text was out of date. It gave 7 stacks (there are 8), TypeScript CDK (it is Python), a public shutdown address (removed) and a cost of about $0 ($1.64 in November before credits). Stack, function, table and alarm counts now come from the CDK code at build time.
+- **Also:** the Strava sign-in return page matches the new colours.
+- **Checked:** facts against the live AWS account, every link in the app followed, all old pages at two widths, and the interaction and accessibility run. No cost change.
+
 ## 26 December 2026: clearer charts and a new session view
 
 - **Wrong:** today's fitness, fatigue and readiness counted the planned session as already done, because Intervals.icu projects it. Readiness read 61 when it was 76. **Fix:** today is left out until the session is recorded.

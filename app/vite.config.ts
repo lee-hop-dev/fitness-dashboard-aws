@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
@@ -20,6 +20,17 @@ function commit(): string {
   } catch {
     return 'local';
   }
+}
+
+// The architecture panel's counts come from the CDK code, so they cannot go stale.
+function infra() {
+  const root = join(import.meta.dirname, '../cdk');
+  const code = readdirSync(join(root, 'fitness_dashboard_aws')).filter((f) => f.endsWith('.py')).map((f) => readFileSync(join(root, 'fitness_dashboard_aws', f), 'utf8')).join('\n');
+  const count = (s: string, r: RegExp) => s.match(r)?.length ?? 0;
+  return {
+    stacks: count(readFileSync(join(root, 'app.py'), 'utf8'), /^\w+_stack = \w+Stack\(/gm),
+    functions: count(code, /\blambda_\.Function\(/g), tables: count(code, /\bdynamodb\.Table\(/g), alarms: count(code, /\bcloudwatch\.Alarm\(/g),
+  };
 }
 
 // `REAL_DATA=/path npm run dev` serves a local copy of the live data folder.
@@ -47,6 +58,6 @@ function serve(root: string | undefined, url: string | undefined, res: import('n
 
 export default defineConfig({
   plugins: [react(), localData()],
-  define: { __YOUTUBE_KEY__: JSON.stringify(youtubeKey()), __COMMIT__: JSON.stringify(commit()) },
+  define: { __YOUTUBE_KEY__: JSON.stringify(youtubeKey()), __COMMIT__: JSON.stringify(commit()), __INFRA__: JSON.stringify(infra()) },
   build: { target: 'es2022', assetsDir: 'app' },
 });

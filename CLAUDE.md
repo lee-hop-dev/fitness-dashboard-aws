@@ -17,6 +17,8 @@ Serverless fitness dashboard. The site is a React app in `app/`, served by Cloud
 - `src/stars/` draws one star per session, shown on the Year page only. Every star is a real record, and none is decorative.
 - Chart scales live in `src/lib/scales.ts`. Each measure has one fixed scale per sport, so sessions compare by eye. Use `atLeast` where the data may outgrow it. Every chart needs both axes.
 - `src/data/bests.ts` compares the last 90 days with the best ever.
+- Nothing in the app may lead to `/classic/` except the labelled fallback links. `build_site.sh` puts a way back on every old page.
+- `src/panels/Architecture.tsx` describes the system. Update it when the infrastructure changes. Its counts come from the CDK code.
 - Colours and spacing come from the variables at the top of `styles.css`, sport colours from `theme.ts`.
 - Use local dates (`src/lib/dates.ts`), never `toISOString()`, for day cut-offs.
 - CloudFront answers a missing file with the home page and a 200. Check the content type, as `load.ts` does.

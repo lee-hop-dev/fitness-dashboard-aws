@@ -1,0 +1,36 @@
+name: Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: JavaScript syntax
+        run: |
+          for f in docs/assets/js/*.js; do
+            if grep -qE '^(import|export) ' "$f"; then
+              node --input-type=module --check < "$f"
+            else
+              node --check "$f"
+            fi
+          done
+      - name: Python syntax
+        run: python -m compileall -q cdk scripts
+      - name: CDK synth
+        working-directory: cdk
+        run: |
+          pip install -q -r requirements.txt
+          npx --yes aws-cdk@2.1152.0 synth -q

@@ -1,0 +1,52 @@
+name: Deploy infrastructure
+
+# A push deploys the stacks below. The collector, frontend, database and secrets
+# stacks hold live data or carry known drift, so they deploy only when run by hand.
+on:
+  push:
+    branches: [main]
+    paths: ["cdk/**", ".github/workflows/deploy-infra.yml"]
+  workflow_dispatch:
+    inputs:
+      stacks:
+        description: "Stack names, separated by spaces"
+        required: true
+        default: "FitnessDashboardCollector"
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-infra
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      STACKS: ${{ inputs.stacks || 'FitnessDashboardMonitoring FitnessDashboardEmergencyShutdown FitnessDashboardBudget FitnessDashboardApi' }}
+    defaults:
+      run:
+        working-directory: cdk
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Install CDK
+        run: |
+          pip install -q -r requirements.txt
+          npm install -g --silent aws-cdk@2.1152.0
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::656370357696:role/fitness-dashboard-github-deploy
+          aws-region: eu-west-2
+      - name: Show changes
+        run: cdk diff --exclusively $STACKS
+      - name: Deploy
+        run: cdk deploy --exclusively --require-approval never $STACKS

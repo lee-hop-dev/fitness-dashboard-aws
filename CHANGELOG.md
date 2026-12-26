@@ -1,5 +1,15 @@
 # V2 Dashboard Changelog
 
+## 26 December 2026: deploy automation, alerts and cost controls
+
+- **Deploys:** merging to `main` now deploys through GitHub Actions with a short-lived AWS login. No AWS keys are stored in GitHub. CloudShell is no longer needed for routine deploys.
+- **Alerts:** the alerts topic had no email subscriber, so alarms and budget warnings went nowhere. Alerts now go to `lee.hopkins@gmail.com`. Needs one click to confirm.
+- **Budget:** now counts spend before credits. It read $0 while credits lasted, so no tier could fire.
+- **Removed the public `/trigger-sync` route.** Unknown addresses started the collector on 18 and 20 December. Run a manual sync from the Lambda console.
+- **Removed the shutdown token.** The shutdown function never read it. The budget-triggered shutdown is unchanged.
+- **Pinned `aws-cdk-lib`** so a deploy builds the same template each time.
+- **Issues:** the `claude` label or an `@claude` comment starts Claude, which opens a pull request.
+
 ## Session: 2026-07-16 — Performance Improvement Programme (branch: perf-improvements)
 
 **Rollback tag:** `pre-perf-work-20260716` (commit `5015ccb`)

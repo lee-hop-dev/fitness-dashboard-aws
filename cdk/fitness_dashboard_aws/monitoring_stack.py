@@ -32,7 +32,7 @@ class MonitoringStack(Stack):
         dynamo_stack: DynamoDBStack,
         collector_stack: CollectorStack,
         api_stack: ApiStack,
-        alert_email: str = "lee.hopkins+aws-alerts@gmail.com",
+        alert_email: str = "lee.hopkins@gmail.com",
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)

@@ -454,9 +454,10 @@ function initMap(latlng, powerArr, hrArr, sport, ftp, hrmax) {
   }
 
   _leafletMap = L.map('activity-map',{zoomControl:true,preferCanvas:true});
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
-    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>',
-    subdomains:'abcd', maxZoom:20, crossOrigin:true
+  // OpenStreetMap's own tiles need no key. Their policy requires the visible credit.
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom:19, crossOrigin:true
   }).addTo(_leafletMap);
 
   _leafletMap.invalidateSize(false);

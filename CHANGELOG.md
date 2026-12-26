@@ -1,5 +1,11 @@
 # V2 Dashboard Changelog
 
+## 26 December 2026: activity maps showed "API KEY REQUIRED"
+
+- **Cause:** CARTO's map tiles now need a key.
+- **Fix:** switched to OpenStreetMap's own tiles, which need no key and cost nothing. `activity-page.js` bumped to `?v=20261226-2`.
+- **Checked:** rendered a virtual ride and an outdoor run in a browser.
+
 ## 26 December 2026: activity page "Invalid Date sync"
 
 - **Wrong:** the sidebar sync line on every activity page read "Invalid Date sync".

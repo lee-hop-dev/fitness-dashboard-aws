@@ -1,0 +1,35 @@
+name: Deploy frontend
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "scripts/deploy_frontend.sh", ".github/workflows/deploy-frontend.yml"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-frontend
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::656370357696:role/fitness-dashboard-github-deploy
+          aws-region: eu-west-2
+      - name: Deploy to S3 and invalidate CloudFront
+        run: bash scripts/deploy_frontend.sh
+      - name: Check the live site
+        run: |
+          for page in index cycling running rowing cardio other race-stream about activity; do
+            curl -fsS --retry 5 --retry-delay 5 -o /dev/null "https://d3mtfyb3f9u51j.cloudfront.net/$page.html"
+          done
+          # Unknown paths return index.html with a 200, so check the type too.
+          curl -fsS -o /dev/null -w '%{content_type}' https://d3mtfyb3f9u51j.cloudfront.net/data/dashboard.json | grep -q json

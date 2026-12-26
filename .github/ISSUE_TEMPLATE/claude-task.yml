@@ -1,0 +1,19 @@
+name: Task for Claude
+description: Claude picks this up and opens a pull request
+labels: [claude]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong, or what do you want changed?
+      description: Name the page and say what you see and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: How will we know it is fixed?
+  - type: textarea
+    id: limits
+    attributes:
+      label: Anything Claude should leave alone?

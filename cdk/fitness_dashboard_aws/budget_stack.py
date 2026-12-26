@@ -38,6 +38,11 @@ class BudgetStack(Stack):
                     amount=10.0,  # Emergency shutdown threshold
                     unit="USD",
                 ),
+                # Count usage before credits. With credits included, spend reads
+                # as $0 while they last and no alert or shutdown can ever fire.
+                cost_types=budgets.CfnBudget.CostTypesProperty(
+                    include_credit=False,
+                ),
             ),
             notifications_with_subscribers=[
                 # Tier 1: $2.40 (80% of $3 — early warning)

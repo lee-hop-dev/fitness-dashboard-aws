@@ -2,10 +2,8 @@
 Emergency Shutdown Stack - Phase 5
 Creates:
   - Lambda function for emergency shutdown
-  - API Gateway endpoint: POST /emergency-shutdown
   - SNS topic for auto-shutdown trigger
-  - IAM permissions to disable EventBridge and throttle API Gateway
-  - Secret token for API authentication
+  - IAM permission to disable the EventBridge rule
 """
 
 from aws_cdk import (
@@ -69,11 +67,6 @@ class EmergencyShutdownStack(Stack):
 
         # Grant permission to publish to alert SNS topic (set later via set_alert_topic method)
 
-        # ── Generate Shutdown Token ───────────────────────────────────────────
-        # Simple token generation (in production, use Secrets Manager)
-        import secrets
-        shutdown_token = secrets.token_urlsafe(32)
-
         # ── Shutdown Lambda Function ──────────────────────────────────────────
         self.shutdown_fn = lambda_.Function(
             self,
@@ -89,7 +82,6 @@ class EmergencyShutdownStack(Stack):
             role=shutdown_role,
             environment={
                 "EVENTBRIDGE_RULE_NAME": "fitness-dashboard-daily-sync",
-                "SHUTDOWN_TOKEN": shutdown_token,
             },
             log_retention=logs.RetentionDays.ONE_MONTH,
         )
@@ -113,14 +105,6 @@ class EmergencyShutdownStack(Stack):
             "ShutdownFunctionName",
             value=self.shutdown_fn.function_name,
             description="Lambda function name for emergency shutdown",
-        )
-
-        # Store token as output (for manual Lambda invocation if needed)
-        CfnOutput(
-            self,
-            "ShutdownToken",
-            value=shutdown_token,
-            description="Authentication token for manual shutdown (invoke Lambda directly)",
         )
 
     def set_alert_topic(self, alert_topic: sns.Topic) -> None:

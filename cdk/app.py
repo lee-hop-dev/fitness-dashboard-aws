@@ -93,7 +93,7 @@ monitoring_stack = MonitoringStack(
     dynamo_stack=dynamo_stack,
     collector_stack=collector_stack,
     api_stack=api_stack,
-    alert_email="lee.hopkins+aws-alerts@gmail.com",
+    alert_email="lee.hopkins@gmail.com",
     env=env,
     description="Fitness Dashboard - CloudWatch alarms, dashboard, SNS alerts",
 )

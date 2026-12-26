@@ -1,5 +1,12 @@
 # V2 Dashboard Changelog
 
+## 26 December 2026: groundwork for the redesign
+
+- **Races:** the collector now also fetches A, B and C races for the next year. It only looked 21 days ahead, so a goal race further out never reached the site.
+- **Fallback route:** `/classic/data/*` serves the one live copy of the data, so the previous site keeps working from `/classic/` after the redesign.
+- **PIN screen:** colours match the new design.
+- **Checked:** unit tests for the race merge, and the PIN screen from end to end in a browser. No cost change.
+
 ## 26 December 2026: activity maps showed "API KEY REQUIRED"
 
 - **Cause:** CARTO's map tiles now need a key.

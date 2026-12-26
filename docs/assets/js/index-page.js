@@ -1,6 +1,6 @@
-import { renderRing, renderLineChart, renderSparkline } from '/assets/js/charts-new.js';
-import { calculateReadiness, getReadinessMessage, getReadinessColor } from '/assets/js/readiness.js?v=20261226-1';
-import { getSportGlyph, getSportColor, formatDuration, formatDistance, formatPower, formatHeartRate, formatRelativeTime } from '/assets/js/sport-helpers.js';
+import { renderRing, renderLineChart, renderSparkline } from './charts-new.js';
+import { calculateReadiness, getReadinessMessage, getReadinessColor } from './readiness.js?v=20261226-1';
+import { getSportGlyph, getSportColor, formatDuration, formatDistance, formatPower, formatHeartRate, formatRelativeTime } from './sport-helpers.js';
 
 // WP5: single memoised fetch for upcoming_events.json (previously fetched 3x per load)
 let _upcomingEventsPromise = null;

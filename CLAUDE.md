@@ -1,6 +1,6 @@
 # Training OS V2
 
-Serverless fitness dashboard. Static pages in `docs/` are served by CloudFront from S3. A daily Lambda pulls from Intervals.icu and Strava. Infrastructure is AWS CDK (Python) in `cdk/`.
+Serverless fitness dashboard. The site is a React app in `app/`, served by CloudFront from S3 behind a PIN. A daily Lambda pulls from Intervals.icu and Strava and writes JSON to `data/` in S3. Infrastructure is AWS CDK (Python) in `cdk/`. `docs/` holds the previous pages, kept at `/classic/` as the fallback.
 
 ## Rules
 - One task per pull request. Make the smallest change that fixes it.
@@ -8,19 +8,25 @@ Serverless fitness dashboard. Static pages in `docs/` are served by CloudFront f
 - Intervals.icu is the source of truth. Do not recalculate its metrics from raw activities.
 - No hardcoded data and no placeholder values. Show missing data as missing, never as 0.
 - Keep AWS costs flat. Say so in the pull request if a change adds a billable resource.
-- Edit pages in place. Do not create `new_*.html` copies.
-- Study how a page loads its data before changing it.
+- New work goes in `app/`. Touch `docs/` only to fix something broken in the fallback.
 - Never commit keys, tokens or passwords. This repo is public.
 
-## Frontend
-- `dashboard.json` is the only data source for visitors. The API needs an AWS sign-in, so the fallback calls to it fail. `index-page.js` has its own loader. The other pages use `DATA.loadAll()` in `data-loader.js`.
-- Sport pages pass `activityDays: 400`, or year-to-date figures come out short.
-- JS and CSS are cached for a year. After changing one, bump `?v=YYYYMMDD-N` on every page or import that loads it.
-- Use local dates, not `toISOString()`, for day cut-offs.
-- Chart.js cannot read CSS variables. Use literal colours. Leave unused axes out of `scales`.
-- Index chart annotations by seconds, never by duration label.
+## The app (`app/`)
+- `src/data/load.ts` fetches, `model.ts` turns the raw files into one typed model, and pages only read the model. Put every sum or date rule in `model.ts` or `insights.ts`, with a test.
+- Six pages in `src/pages/` slide sideways. Detail opens in panels from `src/panels/`. The address is `#/page/panel/id` (`src/route.ts`).
+- `src/stars/` draws one star per session or night. `layouts.ts` holds the position for each page. Every star is a real record, and none is decorative.
+- Colours and spacing come from the variables at the top of `styles.css`, sport colours from `theme.ts`.
+- Use local dates (`src/lib/dates.ts`), never `toISOString()`, for day cut-offs.
+- CloudFront answers a missing file with the home page and a 200. Check the content type, as `load.ts` does.
 - GPS comes from the Strava polyline. The Intervals `latlng` stream holds latitudes only.
-- Files the Lambda writes to `docs/data/` in S3 are excluded in `scripts/deploy_frontend.sh`. Keep it that way.
+- Power curve points are indexed by seconds. Pace curves repeat the last time past the distance run, and the model drops those.
+- Run it with a private copy of the live `data/` folder: `REAL_DATA=/path/to/data npm run dev`. Never commit that folder.
+- `vite.config.ts` reads the YouTube key from `docs/race-stream.html`. The key works only from the site's own address.
+
+## Deploys
+- `scripts/build_site.sh` puts `_site/` together, `deploy_frontend.sh` sends it, `check_site.sh` tests the live site. Merging `app/` or `docs/` runs all three.
+- Roll back: Actions, Deploy frontend, Run workflow, choose `classic`. Then revert the faulty change, because the next merge deploys the app again.
+- `data/` in S3 belongs to the Lambda. No deploy step may write to it or delete from it.
 
 ## Infrastructure
 - A merge that touches `cdk/` deploys the monitoring, shutdown, budget, API and frontend stacks. The other stacks are run by hand from the Actions tab.
@@ -28,6 +34,7 @@ Serverless fitness dashboard. Static pages in `docs/` are served by CloudFront f
 - `segments.json` being nearly empty is expected.
 
 ## Before opening a pull request
-- `node --check` each changed script, `python -m compileall cdk`, and `cdk synth` if `cdk/` changed.
+- In `app/`: `npm run check` and `npm run build`. Look at the change at desktop and phone width.
+- `node --check` each changed script in `docs/`, `python -m compileall cdk`, and `cdk synth` if `cdk/` changed.
 - Add an entry at the top of `CHANGELOG.md`: what was wrong, the cause, the fix, how it was checked.
 - Conventional commit messages, UK English.

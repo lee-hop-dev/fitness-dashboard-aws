@@ -45,7 +45,7 @@ export function PlanPanel({ p, m }: { p: Planned; m: Model }) {
   );
 }
 
-export function About({ m }: { m: Model }) {
+export function About({ m, more }: { m: Model; more: () => void }) {
   const when = m.generatedAt;
   return (
     <article className="detail">
@@ -56,8 +56,9 @@ export function About({ m }: { m: Model }) {
         ['Sessions', num(m.sessions.length)], ['Days of fitness history', num(m.days.length)], ['Planned sessions and races', num(m.plan.length)], ['Version', __COMMIT__],
       ]} />
       <section><h3>How it works</h3><p>A scheduled job on AWS collects the data each morning and stores it as files. This page reads those files. Nothing runs between syncs, which keeps it close to free.</p>
-        <p className="links"><a href="classic/about.html">Architecture in full<Icon name="right" size={15} /></a><a href="classic/index.html">Previous site<Icon name="right" size={15} /></a></p></section>
+        <button className="more" onClick={more}>See the full architecture<Icon name="right" size={16} /></button></section>
       <section><h3>Credits</h3><p>Photo by Benjamin Voros on Unsplash. Maps from OpenStreetMap contributors. Type is Archivo.</p></section>
+      <section><h3>Previous site</h3><p>The old pages are kept as a fallback, with a link back here on each one. <a href="classic/index.html">Open the previous site</a></p></section>
     </article>
   );
 }

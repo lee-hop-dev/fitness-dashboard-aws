@@ -3,7 +3,7 @@ import type { View } from './stars/layouts';
 
 export const VIEWS: View[] = ['today', 'fitness', 'ride', 'body', 'racing', 'year'];
 export const VIEW_NAME: Record<View, string> = { today: 'Today', fitness: 'Fitness', ride: 'Ride, run', body: 'Body', racing: 'Racing', year: 'Year' };
-const PANELS = ['session', 'plan', 'sport', 'sessions', 'about'] as const;
+const PANELS = ['session', 'plan', 'sport', 'sessions', 'about', 'architecture'] as const;
 export type PanelKind = (typeof PANELS)[number];
 export interface Route { view: View; panel: { kind: PanelKind; id: string } | null }
 

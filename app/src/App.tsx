@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type TouchEvent } from 'react
 import { isoDate } from './lib/dates';
 import { Locked, loadModel } from './data/load';
 import type { Model } from './data/model';
+import { Architecture } from './panels/Architecture';
 import { About, AllSessions, PlanPanel } from './panels/Others';
 import { SessionPanel } from './panels/SessionPanel';
 import { SportPanel } from './panels/SportPanel';
@@ -113,13 +114,14 @@ function Shell({ m }: { m: Model }) {
           </nav>
         </div>
       </div>
-      <Panel wide={kept?.kind === 'session'} open={panelOpen} close={close} label={kept?.kind === 'session' ? 'Session detail' : kept?.kind === 'plan' ? 'Planned session' : kept?.kind === 'about' ? 'About' : 'More detail'}
-        tools={session >= 0 && <><button className="round" disabled={session >= m.sessions.length - 1} onClick={() => openSession(m.sessions[session + 1]!.id)} aria-label="Older session"><Icon name="left" /></button><button className="round" disabled={session === 0} onClick={() => openSession(m.sessions[session - 1]!.id)} aria-label="Newer session"><Icon name="right" /></button></>}>
+      <Panel wide={kept?.kind === 'session' || kept?.kind === 'architecture'} open={panelOpen} close={close} label={kept?.kind === 'session' ? 'Session detail' : kept?.kind === 'plan' ? 'Planned session' : kept?.kind === 'about' ? 'About' : kept?.kind === 'architecture' ? 'Architecture' : 'More detail'}
+        tools={kept?.kind === 'architecture' ? <button className="round" onClick={() => open('about')} aria-label="Back to About"><Icon name="left" /></button> : session >= 0 && <><button className="round" disabled={session >= m.sessions.length - 1} onClick={() => openSession(m.sessions[session + 1]!.id)} aria-label="Older session"><Icon name="left" /></button><button className="round" disabled={session === 0} onClick={() => openSession(m.sessions[session - 1]!.id)} aria-label="Newer session"><Icon name="right" /></button></>}>
         {kept?.kind === 'session' && (session >= 0 ? <SessionPanel key={kept.id} s={m.sessions[session]!} m={m} /> : <p className="quiet">That session isn’t in the last 13 months.</p>)}
         {kept?.kind === 'plan' && (plan ? <PlanPanel p={plan} m={m} /> : <p className="quiet">That planned session has gone from your calendar.</p>)}
         {kept?.kind === 'sport' && <SportPanel key={kept.id} id={kept.id} m={m} open={openSession} />}
         {kept?.kind === 'sessions' && <AllSessions m={m} open={openSession} />}
-        {kept?.kind === 'about' && <About m={m} />}
+        {kept?.kind === 'about' && <About m={m} more={() => open('architecture')} />}
+        {kept?.kind === 'architecture' && <Architecture />}
       </Panel>
     </>
   );

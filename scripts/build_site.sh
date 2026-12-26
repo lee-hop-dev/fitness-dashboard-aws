@@ -24,6 +24,13 @@ cp -R "$ROOT/app/dist/." "$OUT/"
 cp -R "$ROOT/docs/." "$OUT/classic/"
 rm -rf "$OUT/classic/data"
 
+# Every previous page carries a way back, so nobody gets stuck there
+for page in "$OUT"/classic/*.html; do
+  [ "$(basename "$page")" = strava-callback.html ] && continue
+  sed -i 's#</body>#<a href="../" style="position:fixed;right:16px;bottom:16px;z-index:9999;padding:14px 20px;border-radius:26px;background:\#c8f169;color:\#0a1024;font:600 16px system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 18px \#0008">Back to the new Training OS</a></body>#' "$page"
+  grep -q "Back to the new Training OS" "$page" || { echo "No way back on $page"; exit 1; }
+done
+
 # Strava sends people back to this address, so it stays where it was
 cp "$ROOT/docs/strava-callback.html" "$OUT/"
 
@@ -37,7 +44,8 @@ moved rowing.html      "location.replace('./#/ride/sport/row')"
 moved cardio.html      "location.replace('./#/ride/sport/row')"
 moved other.html       "location.replace('./#/ride/sport/row')"
 moved race-stream.html "location.replace('./#/racing')"
-moved about.html       "location.replace('./#/today/about')"
+moved about.html       "location.replace('./#/today/architecture')"
+moved classic/about.html "location.replace('../#/today/architecture')"
 moved activity.html    "var id=new URLSearchParams(location.search).get('id');if(id&&id[0]!=='i')id='i'+id;location.replace(id?'./#/today/session/'+encodeURIComponent(id):'./#/today/sessions')"
 
 echo "Built the new site"

@@ -29,6 +29,10 @@ jobs:
           done
       - name: Python syntax
         run: python -m compileall -q cdk scripts
+      - name: Unit tests
+        run: |
+          pip install -q boto3
+          python -m unittest discover tests
       - name: CDK synth
         working-directory: cdk
         run: |

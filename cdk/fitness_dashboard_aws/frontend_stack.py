@@ -52,6 +52,28 @@ class FrontendStack(Stack):
             signing=cloudfront.Signing.SIGV4_NO_OVERRIDE,
         )
 
+        # ── Site lock ─────────────────────────────────────────────────────────
+        # Checks each request for a cookie signed by the unlock Lambda (see
+        # api_stack.py) and shows the PIN screen without one. The deploy workflow
+        # copies the signing key here from Parameter Store.
+        lock_store = cloudfront.KeyValueStore(
+            self,
+            "SiteLockStore",
+            key_value_store_name="training-os-site-lock",
+            comment="Holds the cookie signing key",
+        )
+        lock_fn = cloudfront.Function(
+            self,
+            "SiteLockFunction",
+            function_name="training-os-site-lock",
+            comment="Shows the PIN screen until the site is unlocked",
+            runtime=cloudfront.FunctionRuntime.JS_2_0,
+            code=cloudfront.FunctionCode.from_file(
+                file_path="fitness_dashboard_aws/edge/site_lock.js"
+            ),
+            key_value_store=lock_store,
+        )
+
         # ── CloudFront Distribution ───────────────────────────────────────────
         self.distribution = cloudfront.Distribution(
             self,
@@ -86,7 +108,25 @@ class FrontendStack(Stack):
                 compress=True,
                 allowed_methods=cloudfront.AllowedMethods.ALLOW_GET_HEAD_OPTIONS,
                 cached_methods=cloudfront.CachedMethods.CACHE_GET_HEAD_OPTIONS,
+                function_associations=[
+                    cloudfront.FunctionAssociation(
+                        function=lock_fn,
+                        event_type=cloudfront.FunctionEventType.VIEWER_REQUEST,
+                    )
+                ],
             ),
+            additional_behaviors={
+                # Same domain as the site, so the unlock cookie applies to it
+                "/unlock": cloudfront.BehaviorOptions(
+                    origin=origins.HttpOrigin(
+                        "j2zxz92vd4.execute-api.eu-west-2.amazonaws.com",
+                        origin_path="/prod",
+                    ),
+                    viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
+                    allowed_methods=cloudfront.AllowedMethods.ALLOW_ALL,
+                    cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
+                )
+            },
             # Use all global edge locations (free tier covers 50 GB/mo transfer)
             price_class=cloudfront.PriceClass.PRICE_CLASS_ALL,
             # Enable standard logging (access logs) — optional but useful

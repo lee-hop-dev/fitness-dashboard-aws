@@ -13,7 +13,7 @@ Serverless fitness dashboard. Static pages in `docs/` are served by CloudFront f
 - Never commit keys, tokens or passwords. This repo is public.
 
 ## Frontend
-- `dashboard.json` is loaded first, with the API as fallback. `index-page.js` has its own loader. The other pages use `DATA.loadAll()` in `data-loader.js`.
+- `dashboard.json` is the only data source for visitors. The API needs an AWS sign-in, so the fallback calls to it fail. `index-page.js` has its own loader. The other pages use `DATA.loadAll()` in `data-loader.js`.
 - Sport pages pass `activityDays: 400`, or year-to-date figures come out short.
 - JS and CSS are cached for a year. After changing one, bump `?v=YYYYMMDD-N` on every page or import that loads it.
 - Use local dates, not `toISOString()`, for day cut-offs.
@@ -23,7 +23,7 @@ Serverless fitness dashboard. Static pages in `docs/` are served by CloudFront f
 - Files the Lambda writes to `docs/data/` in S3 are excluded in `scripts/deploy_frontend.sh`. Keep it that way.
 
 ## Infrastructure
-- A merge that touches `cdk/` deploys the monitoring, shutdown, budget and API stacks. The other stacks are run by hand from the Actions tab.
+- A merge that touches `cdk/` deploys the monitoring, shutdown, budget, API and frontend stacks. The other stacks are run by hand from the Actions tab.
 - The next full collector deploy needs a check for drift first.
 - `segments.json` being nearly empty is expected.
 

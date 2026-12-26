@@ -72,7 +72,9 @@ def handler(event, context):
     except (ValueError, AttributeError):
         pin = None
     if not isinstance(pin, str) or not re.fullmatch(r"[0-9]{4}", pin):
-        return reply(400, "Enter 4 digits.")
+        # Also clears any old cookie. The deploy workflow relies on this to check
+        # that CloudFront passes Set-Cookie through, without needing the PIN.
+        return reply(400, "Enter 4 digits.", "tos=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax")
 
     names = [os.environ["PIN_PARAMETER"], os.environ["KEY_PARAMETER"]]
     found = ssm.get_parameters(Names=names, WithDecryption=True)["Parameters"]

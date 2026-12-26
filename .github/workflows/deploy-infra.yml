@@ -66,3 +66,16 @@ jobs:
           echo "::add-mask::$key"
           etag=$(aws cloudfront-keyvaluestore describe-key-value-store --kvs-arn "$store" --query ETag --output text)
           aws cloudfront-keyvaluestore put-key --kvs-arn "$store" --if-match "$etag" --key session-key --value "$key" > /dev/null
+          # Check the live lock from end to end, using a login that lasts 5 minutes
+          site=https://d3mtfyb3f9u51j.cloudfront.net
+          curl -s -D - -o /dev/null -X POST -H 'content-type: application/json' -d '{"pin":""}' "$site/unlock" | grep -qi '^set-cookie: tos=' \
+            || { echo "::error::CloudFront is not passing the login cookie to the browser"; exit 1; }
+          expires=$(( $(date +%s) + 300 ))
+          cookie="tos=$expires.$(printf %s "$expires" | openssl dgst -sha256 -hmac "$key" -r | cut -d' ' -f1)"
+          echo "::add-mask::$cookie"
+          for try in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookie" "$site/index.html")
+            [ "$code" = 200 ] && { echo "Lock opens with a valid login"; exit 0; }
+            sleep 10
+          done
+          echo "::error::A valid login got $code from the site"; exit 1

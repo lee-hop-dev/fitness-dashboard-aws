@@ -1036,10 +1036,38 @@ def sync_streams_14d(api_key: str, access_token: str) -> dict:
 
 
 
+def fetch_race_events(api_key: str, today: datetime) -> list:
+    """
+    Races for the next year. The main fetch covers 21 days, so a goal race
+    months away would otherwise never reach the site. A failure here is logged
+    and returns nothing, so it cannot stop the 21-day calendar being written.
+    """
+    try:
+        races = intervals_get(
+            f"athlete/{ATHLETE_ID}/events",
+            api_key,
+            {
+                "oldest": today.strftime("%Y-%m-%d"),
+                "newest": (today + timedelta(days=365)).strftime("%Y-%m-%d"),
+                "category": "RACE_A,RACE_B,RACE_C",
+            },
+        )
+    except Exception as e:
+        logger.error(f"Failed to fetch races: {e}")
+        return []
+    return [r for r in races or [] if str(r.get("category", "")).startswith("RACE")]
+
+
+def merge_events(events: list, races: list) -> list:
+    """Combine the two fetches, once per event, in date order."""
+    by_id = {e.get("id"): e for e in [*races, *events]}
+    return sorted(by_id.values(), key=lambda e: e.get("start_date_local") or "")
+
+
 def sync_upcoming_events(api_key: str) -> dict:
     """
     Fetch upcoming calendar events from Intervals.icu and write to S3.
-    Fetches events from today to 21 days ahead.
+    Fetches everything from today to 21 days ahead, plus races for a year.
     Includes workouts, races, notes — anything on the athlete's calendar.
     
     Returns: {"count": N, "date_range": "YYYY-MM-DD to YYYY-MM-DD"}
@@ -1064,6 +1092,7 @@ def sync_upcoming_events(api_key: str) -> dict:
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             events = json.loads(resp.read().decode())
+            events = merge_events(events, fetch_race_events(api_key, today))
             logger.info(f"Got {len(events)} calendar events")
             
             # Write to S3

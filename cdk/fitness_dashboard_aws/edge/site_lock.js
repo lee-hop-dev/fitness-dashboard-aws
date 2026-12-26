@@ -4,10 +4,10 @@ import crypto from 'crypto';
 // Lets a request through only with a cookie signed by the unlock Lambda.
 // Anyone else gets the PIN screen. The PIN itself is never checked here.
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Training OS</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0b0d;color:#f2f3f5;font:16px/1.5 system-ui,sans-serif}
-form{width:280px;text-align:center}h1{margin:0 0 4px;font-size:26px}label{color:#b4b8c0}
-input{display:block;width:100%;margin:22px 0 14px;padding:14px 0 14px .5em;border:2px solid #4a4f59;border-radius:14px;background:#14161a;color:inherit;font-size:34px;letter-spacing:.5em;text-align:center}
-input:focus{outline:0;border-color:#a3e635}button{width:100%;height:52px;border:0;border-radius:14px;background:#a3e635;color:#10130a;font:600 17px system-ui,sans-serif}p{min-height:3em;margin:14px 0 0;color:#ffb4a8}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 0,#3a2a5c 0,#141c3c 45%,#0a1024 100%);color:#fff;font:16px/1.5 system-ui,sans-serif}
+form{width:280px;text-align:center}h1{margin:0 0 4px;font-size:26px}label{color:#c3cee8}
+input{display:block;width:100%;margin:22px 0 14px;padding:14px 0 14px .5em;border:2px solid #ffffff3d;border-radius:20px;background:#0c142ecc;color:inherit;font-size:34px;letter-spacing:.5em;text-align:center}
+input:focus{outline:0;border-color:#c8f169}button{width:100%;height:52px;border:0;border-radius:26px;background:#c8f169;color:#0a1024;font:600 17px system-ui,sans-serif}p{min-height:3em;margin:14px 0 0;color:#ffb4a8}
 </style></head><body><form id="f"><h1>Training OS</h1><label for="pin">Enter your 4-digit PIN</label>
 <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required autofocus><button>Unlock</button><p id="m" role="alert"></p></form><script>
 var f=document.getElementById('f'),p=document.getElementById('pin'),m=document.getElementById('m'),busy=false;
@@ -30,6 +30,11 @@ async function handler(event) {
       key = '';
     }
     if (key && crypto.createHmac('sha256', key).update(parts[0]).digest('hex') === parts[1]) {
+      // The previous site lives under /classic and asks for data/ beside it.
+      // Send those requests to the one live copy.
+      if (request.uri.startsWith('/classic/data/')) {
+        request.uri = request.uri.slice('/classic'.length);
+      }
       return request;
     }
   }

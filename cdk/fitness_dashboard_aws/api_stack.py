@@ -186,7 +186,7 @@ class ApiStack(Stack):
         )
 
         # ── Phase 3 routes ────────────────────────────────────────────────────
-        # These return the same data the site password protects, so they need an
+        # These return the same data the site PIN protects, so they need an
         # AWS sign-in. The pages read dashboard.json through CloudFront instead.
         activities = self.api.root.add_resource("activities")
         activities.add_method("GET", query_integration, authorization_type=apigw.AuthorizationType.IAM)
@@ -213,6 +213,48 @@ class ApiStack(Stack):
 
         ytd = self.api.root.add_resource("ytd")
         ytd.add_method("GET", query_integration, authorization_type=apigw.AuthorizationType.IAM)
+
+        # ── Site PIN ──────────────────────────────────────────────────────────
+        # POST /unlock checks the PIN and returns a signed cookie. Both
+        # parameters are created outside CDK so they stay out of this public repo.
+        unlock_fn = lambda_.Function(
+            self,
+            "UnlockFunction",
+            function_name="fitness-dashboard-unlock",
+            runtime=lambda_.Runtime.PYTHON_3_13,
+            handler="handler.handler",
+            code=lambda_.Code.from_asset("fitness_dashboard_aws/lambda/unlock"),
+            timeout=Duration.seconds(10),
+            memory_size=256,
+            description="Checks the site PIN",
+            environment={
+                "LOCK_TABLE": dynamo_stack.wellness_table.table_name,
+                "PIN_PARAMETER": "/training-os/pin",
+                "KEY_PARAMETER": "/training-os/session-key",
+            },
+            log_retention=logs.RetentionDays.THREE_MONTHS,
+        )
+        unlock_fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ssm:GetParameters"],
+                resources=[
+                    "arn:aws:ssm:eu-west-2:656370357696:parameter/training-os/pin",
+                    "arn:aws:ssm:eu-west-2:656370357696:parameter/training-os/session-key",
+                ],
+            )
+        )
+        unlock_fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"],
+                resources=[dynamo_stack.wellness_table.table_arn],
+                conditions={
+                    "ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["site-lock"]}
+                },
+            )
+        )
+        self.api.root.add_resource("unlock").add_method(
+            "POST", apigw.LambdaIntegration(unlock_fn)
+        )
 
         # ── Phase 7 routes ────────────────────────────────────────────────────
         strava = self.api.root.add_resource("strava")

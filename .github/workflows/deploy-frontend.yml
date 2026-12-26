@@ -31,7 +31,6 @@ jobs:
           for path in index.html activity.html data/dashboard.json; do
             code=$(curl -s --retry 5 --retry-delay 5 -o /dev/null -w '%{http_code}' "https://d3mtfyb3f9u51j.cloudfront.net/$path")
             echo "$path $code"
-            # 401 asks for the password. 503 means no password is set yet.
-            # 200 is only right until the lock itself has been deployed.
-            case "$code" in 401|503) ;; 200) echo "::warning::$path is open to anyone" ;; *) exit 1 ;; esac
+            # 401 is the PIN screen. 200 is only right until the lock is deployed.
+            case "$code" in 401) ;; 200) echo "::warning::$path is open to anyone" ;; *) exit 1 ;; esac
           done

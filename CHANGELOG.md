@@ -5,7 +5,7 @@
 - **Deploys:** merging to `main` now deploys through GitHub Actions with a short-lived AWS login. No AWS keys are stored in GitHub. CloudShell is no longer needed for routine deploys.
 - **Alerts:** the alerts topic had no email subscriber, so alarms and budget warnings went nowhere. Alerts now go to `lee.hopkins@gmail.com`. Needs one click to confirm.
 - **Budget:** now counts spend before credits. It read $0 while credits lasted, so no tier could fire.
-- **Site password:** every page and data file asks for one, checked by a CloudFront function. Set or change it in the AWS console under CloudFront, Functions, KeyValueStores, `training-os-site-password`, key `password`. Any username works. The site stays locked until it is set.
+- **Site PIN:** the whole site, data files included, sits behind a 4-digit PIN. A device stays unlocked for 90 days. After five wrong tries the wait starts at 15 minutes and doubles up to 24 hours, because a 4-digit PIN is quick to guess otherwise. Set or change the PIN in AWS Systems Manager, Parameter Store, `/training-os/pin`. To sign every device out, delete `/training-os/session-key` and run the infrastructure deploy.
 - **Data API:** the nine data routes now need an AWS sign-in, because they returned the same data to anyone. The pages can no longer fall back to the API if `dashboard.json` is over 48 hours old.
 - **Removed the public `/trigger-sync` route.** Unknown addresses started the collector on 18 and 20 December. Run a manual sync from the Lambda console.
 - **Removed the shutdown token.** The shutdown function never read it. The budget-triggered shutdown is unchanged.

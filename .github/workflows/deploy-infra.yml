@@ -50,3 +50,19 @@ jobs:
         run: cdk diff --exclusively $STACKS
       - name: Deploy
         run: cdk deploy --exclusively --require-approval never $STACKS
+      # The unlock Lambda signs cookies with this key and CloudFront checks them,
+      # so both need the same one. It is made once and then reused.
+      - name: Share the cookie signing key with CloudFront
+        run: |
+          store=$(aws cloudfront list-key-value-stores --query "KeyValueStoreList.Items[?Name=='training-os-site-lock'].ARN | [0]" --output text)
+          [ "$store" = "None" ] && exit 0
+          name=/training-os/session-key
+          if ! key=$(aws ssm get-parameter --name "$name" --with-decryption --query Parameter.Value --output text 2>/tmp/err); then
+            grep -q ParameterNotFound /tmp/err || { cat /tmp/err; exit 1; }
+            key=$(openssl rand -hex 32)
+            echo "::add-mask::$key"
+            aws ssm put-parameter --name "$name" --type SecureString --value "$key" > /dev/null
+          fi
+          echo "::add-mask::$key"
+          etag=$(aws cloudfront-keyvaluestore describe-key-value-store --kvs-arn "$store" --query ETag --output text)
+          aws cloudfront-keyvaluestore put-key --kvs-arn "$store" --if-match "$etag" --key session-key --value "$key" > /dev/null

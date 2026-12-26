@@ -4,25 +4,36 @@
  * Uses renderRing from charts-new.js
  */
 
+// `wellness.recent` is in date order, oldest first, with one record per day.
+// Sleep and HRV count only when there are readings in the last few days. With
+// none, the score rests on the parts that do have data, rather than treating
+// missing readings as zero or reusing old ones.
 export function calculateReadiness(wellness) {
-  if (!wellness?.latest?.tsb) return 50; // fallback
-  
+  const tsb = wellness?.latest?.tsb;
+  if (tsb == null) return 50; // fallback
+
+  const recent = wellness.recent || [];
+  const parts = [];
+
   // TSB component: 50 + (TSB * 2), clamped 0-100
-  const tsbScore = Math.max(0, Math.min(100, 50 + (wellness.latest.tsb * 2)));
-  
-  // Sleep component: (avgSleep / 8) * 100
-  const last3 = wellness.recent.slice(0, 3);
-  const avgSleep = last3.reduce((sum, d) => sum + (d.sleep || 0), 0) / last3.length;
-  const sleepScore = Math.min(100, (avgSleep / 8) * 100);
-  
-  // HRV component: trend direction (up=good, down=bad)
-  const hrvTrend = wellness.recent.length >= 7
-    ? (wellness.recent[0].hrv || 0) - (wellness.recent[6].hrv || 0)
-    : 0;
-  const hrvScore = 50 + (hrvTrend * 0.5); // scaled
-  
-  // Weighted average: TSB 50%, Sleep 30%, HRV 20%
-  return Math.round(tsbScore * 0.5 + sleepScore * 0.3 + hrvScore * 0.2);
+  parts.push({ weight: 0.5, score: Math.max(0, Math.min(100, 50 + tsb * 2)) });
+
+  // Sleep component: average of the last 3 days against 8 hours
+  const sleep = recent.slice(-3).map(d => d.sleep).filter(v => v != null && v > 0);
+  if (sleep.length) {
+    const avgSleep = sleep.reduce((sum, v) => sum + v, 0) / sleep.length;
+    parts.push({ weight: 0.3, score: Math.min(100, (avgSleep / 8) * 100) });
+  }
+
+  // HRV component: change across the last 7 days (up = good, down = bad)
+  const hrv = recent.slice(-7).map(d => d.hrv).filter(v => v != null && v > 0);
+  if (hrv.length >= 2) {
+    parts.push({ weight: 0.2, score: 50 + (hrv[hrv.length - 1] - hrv[0]) * 0.5 });
+  }
+
+  // Weighted average: TSB 50%, Sleep 30%, HRV 20%, rescaled to what is present
+  const totalWeight = parts.reduce((sum, p) => sum + p.weight, 0);
+  return Math.round(parts.reduce((sum, p) => sum + p.score * p.weight, 0) / totalWeight);
 }
 
 export function getReadinessMessage(score) {

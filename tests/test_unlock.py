@@ -78,6 +78,7 @@ class Unlock(unittest.TestCase):
     def test_bad_input_costs_no_tries(self):
         for pin in ("12", "12345", "abcd", 4821, None, "٤٨٢١"):
             self.assertEqual(self.send(pin)[0], 400)
+        self.assertIn("Max-Age=0", self.send("12")[2])
         self.assertEqual(self.m.handler({"body": "[]"}, None)["statusCode"], 400)
         self.assertIsNone(self.m.table.item)
 

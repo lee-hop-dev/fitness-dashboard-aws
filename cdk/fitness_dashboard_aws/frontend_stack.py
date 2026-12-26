@@ -125,6 +125,9 @@ class FrontendStack(Stack):
                     viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
                     allowed_methods=cloudfront.AllowedMethods.ALLOW_ALL,
                     cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
+                    # Without cookie forwarding CloudFront strips Set-Cookie from
+                    # the reply, so a correct PIN would never unlock the site
+                    origin_request_policy=cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
                 )
             },
             # Use all global edge locations (free tier covers 50 GB/mo transfer)

@@ -2,9 +2,9 @@ import { formWord, inDays, readiness, todayLine } from '../data/insights';
 import { lastDay, lastReading, nextRace, type Planned } from '../data/model';
 import { addDays, daysBetween, longDay, shortDay, weekday } from '../lib/dates';
 import { clock, duration, num, signed } from '../lib/format';
-import { LIME } from '../theme';
+import { AMBER, LIME, RACE } from '../theme';
 import { Bars } from '../ui/charts';
-import { Big, Card, Orb, SessionRow, Stats } from '../ui/parts';
+import { Big, Card, SessionRow, Stats } from '../ui/parts';
 import { Grid, None, Title, planKey, type PageProps } from './common';
 
 const size = (p: Planned) => (p.km ? `${num(p.km, p.km % 1 > 0.05 && p.km % 1 < 0.95 ? 1 : 0)} km` : p.secs ? duration(p.secs) : '');
@@ -30,9 +30,16 @@ export function Today({ m, open }: PageProps) {
     <>
       <Title kicker={`Today, ${weekday(m.today)} ${longDay(m.today)}`} line={todayLine(m)} />
       <Grid>
-        <Orb span={5} height={380} className="tall">
-          <div className="ready">{ready ? <><strong>{ready.score}</strong><span>Readiness</span><small>{ready.basis}</small></> : <><strong>?</strong><span>Readiness</span><small>needs fitness data</small></>}</div>
-        </Orb>
+        <Card span={5} title="Readiness" note={ready ? <mark className="tag">{ready.basis}</mark> : undefined} className="tall">
+          {ready ? <div className="ready">
+            <svg viewBox="0 0 200 200" role="img" aria-label={`Readiness ${ready.score} out of 100`}>
+              <circle cx="100" cy="100" r="86" className="dial" pathLength="100" strokeDasharray="75 100" />
+              <circle cx="100" cy="100" r="86" className="dial on" pathLength="100" strokeDasharray={`${ready.score * 0.75} 100`} />
+              <text x="100" y="118">{ready.score}</text><text x="100" y="146" className="of">out of 100</text>
+            </svg>
+            <dl className="parts">{ready.parts.map((p) => <div key={p.name}><dt><i style={{ background: p.score === null ? '#ffffff44' : p.score >= 60 ? LIME : p.score >= 40 ? AMBER : RACE }} />{p.name}<small>{p.share}% of the score</small></dt><dd>{p.score ?? 'No data'}</dd></div>)}</dl>
+          </div> : <None>Readiness needs fitness data. It arrives with the next sync.</None>}
+        </Card>
         <Card span={4} title={today.length > 1 ? `Today, ${today.length} sessions` : 'Today'} note={main?.load ? `${Math.round(main.load)} TSS` : undefined}
           onMore={main && !main.rest ? () => open('plan', planKey(main)) : undefined} more="See the workout">
           {main ? <><Big value={size(main) || main.title} size={size(main) ? 46 : 30} /><p>{size(main) ? main.title : ''}{main.km && main.secs ? `, about ${duration(main.secs)}` : ''}{today.length > 1 ? `. Then ${today.slice(1).map((p) => p.title).join(', ')}.` : ''}</p></> : <None>Nothing planned.</None>}

@@ -12,10 +12,12 @@ export interface RawActivity {
   icu_ftp?: N; icu_weight?: N; icu_w_prime?: N;
 }
 export interface RawWellness {
-  date?: S; id?: S; ctl?: N; atl?: N; rampRate?: N; hrv?: N; restingHR?: N; sleepSecs?: N; sleepScore?: N; weight?: N;
+  date?: S; id?: S; ctl?: N; atl?: N; rampRate?: N; hrv?: N; restingHR?: N; sleepSecs?: N; sleepScore?: N; weight?: N; ctlLoad?: N;
   sportInfo?: { type?: string; eftp?: N; wPrime?: N; pMax?: N }[] | null;
 }
+export interface RawCurveSet { list?: RawCurve[]; activities?: Record<string, { name?: S; start_date_local?: S }> }
 export interface RawCurve {
+  activity_id?: (string | null)[];
   id?: S; label?: S; secs?: number[]; distance?: number[]; values?: (number | null)[];
   start_date_local?: S; end_date_local?: S;
 }
@@ -27,8 +29,8 @@ export interface RawDashboard {
   weekly_tss?: { weekly_tss?: { week: string; total: number; sports?: Record<string, number> }[] };
   ytd?: { ytd?: Record<string, { count?: N; tss?: N; moving_time_s?: N; distance_m?: N; elevation_m?: N }>; year?: string };
   athlete?: { athlete_id?: string; profile?: { sportSettings?: RawSportSettings[] } };
-  power_curve?: { list?: RawCurve[] };
-  pace_curve?: { list?: RawCurve[] };
+  power_curve?: RawCurveSet;
+  pace_curve?: RawCurveSet;
 }
 export interface RawEvent {
   id?: number; name?: S; category?: S; type?: S; start_date_local?: S; description?: S;

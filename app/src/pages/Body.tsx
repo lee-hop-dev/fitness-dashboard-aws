@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { bodyLine, normal, readiness } from '../data/insights';
 import { lastReading, readings } from '../data/model';
 import { longDay, shortDay, weekday } from '../lib/dates';
-import { duration, num, plural } from '../lib/format';
+import { duration } from '../lib/format';
+import { atLeast, fixed } from '../lib/scales';
 import { LIME, RACE, SPORT_COLOR } from '../theme';
 import { Choice } from '../ui/Choice';
 import { Bars, LineChart } from '../ui/charts';
-import { Big, Card, Orb } from '../ui/parts';
+import { Big, Card } from '../ui/parts';
 import { Grid, None, Title, type PageProps } from './common';
 
 export function Body({ m }: PageProps) {
@@ -14,7 +15,6 @@ export function Body({ m }: PageProps) {
   const hrv = lastReading(m, 'hrv');
   const rhr = lastReading(m, 'rhr');
   const sleep = lastReading(m, 'sleep');
-  const nights = readings(m, 'hrv').length;
   const seen = [hrv, rhr, sleep].flatMap((r) => (r ? [r] : [])).sort((a, b) => a.age - b.age)[0];
   const quiet = seen ? seen.age : null;
   // The chart ends at the last reading, so an old gap does not squash it
@@ -27,25 +27,24 @@ export function Body({ m }: PageProps) {
   const card = (key: 'hrv' | 'rhr', title: string, unit: string, color: string, last: typeof hrv) => {
     const u = usual(key);
     return (
-      <Card span={4} title={title} note={last ? shortDay(last.day, m.today) : undefined}>
+      <Card span={4} title={`${title}, ${unit}`} note={last ? shortDay(last.day, m.today) : undefined}>
         {last ? <><Big value={Math.round(last.value)} unit={unit} size={50} /><p>{u !== null && `Your six-month average is ${Math.round(u)}.`}</p>
-          <LineChart label={title} height={130} at={at} ticks={ticks} lines={[{ name: title, unit, color, values: days.map((d) => d[key]) }]} band={u !== null && key === 'hrv' ? [u * 0.93, u * 1.07] : undefined} /></> : <None>No readings yet.</None>}
+          <LineChart label={title} height={230} axis={key === 'hrv' ? atLeast(days.map((d) => d.hrv), 30, 80, 10) : atLeast(days.map((d) => d.rhr), 40, 65, 5)} at={at} ticks={ticks} lines={[{ name: title, unit, color, values: days.map((d) => d[key]) }]} band={u !== null && key === 'hrv' ? [u * 0.93, u * 1.07] : undefined} /></> : <None>No readings yet.</None>}
       </Card>);
   };
   return (
     <>
       <Title kicker="Body" line={bodyLine(m)} />
       <Grid>
-        <Orb span={12} height={340} label={nights ? `${plural(nights, 'night')} of HRV. Green is at or above your average, amber is below.` : 'HRV readings will gather here.'} />
         <div className="wide-choice"><Choice label="Chart range" value={span} set={setSpan} options={[[42, '6 weeks'], [90, '3 months'], [181, '6 months']]} /></div>
         {card('hrv', 'HRV', 'ms', LIME, hrv)}
         {card('rhr', 'Resting heart rate', 'bpm', SPORT_COLOR.ride, rhr)}
-        <Card span={4} title="Sleep" note={sleep ? shortDay(sleep.day, m.today) : undefined}>
+        <Card span={4} title="Sleep, hours" note={sleep ? shortDay(sleep.day, m.today) : undefined}>
           {sleep ? <><Big value={duration(sleep.value * 3600)} size={50} /><p>{usual('sleep') !== null && `Your six-month average is ${duration(usual('sleep')! * 3600)}.`}</p>
-            <Bars height={104} color="rgba(255,255,255,.5)" label="Sleep, last seven readings" bars={weekNights.map((n, i) => ({ value: n.value, color: i === weekNights.length - 1 ? LIME : undefined, title: `${longDay(n.day)}: ${duration(n.value * 3600)}`, top: num(n.value, 1), label: weekday(n.day).slice(0, 1) }))} /></> : <None>No readings yet.</None>}
+            <Bars height={230} axis={fixed(0, 10, 2)} color="rgba(255,255,255,.5)" label="Sleep, last seven readings" bars={weekNights.map((n, i) => ({ value: n.value, color: i === weekNights.length - 1 ? LIME : undefined, title: `${longDay(n.day)}: ${duration(n.value * 3600)}`, label: weekday(n.day).slice(0, 1) }))} /></> : <None>No readings yet.</None>}
         </Card>
-        <Card span={8} title="Sleep over time">
-          <LineChart label="Sleep" height={130} at={at} ticks={ticks} min={0} lines={[{ name: 'Sleep', color: '#e3a9ff', fill: true, values: days.map((d) => d.sleep), format: (v) => duration(v * 3600) }]} />
+        <Card span={8} title="Sleep over time, hours">
+          <LineChart label="Sleep" height={190} at={at} ticks={ticks} axis={fixed(0, 10, 2)} lines={[{ name: 'Sleep', color: '#e3a9ff', fill: true, values: days.map((d) => d.sleep), format: (v) => duration(v * 3600) }]} />
         </Card>
         <Card span={4} title="Watch sync" className="last">
           {quiet === null ? <None>Nothing received in the last six months.</None> : quiet > 1

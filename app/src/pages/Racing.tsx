@@ -1,28 +1,33 @@
-import { raceLine } from '../data/insights';
+import { raceCheck, raceLine } from '../data/insights';
 import { useDetail } from '../data/useDetail';
-import { daysBetween, longDay, shortDay } from '../lib/dates';
-import { withoutRace } from '../data/model';
+import { daysBetween, longDay, monthTicks, shortDay } from '../lib/dates';
+import { lastReading, withoutRace } from '../data/model';
 import { clock, duration, num, pace } from '../lib/format';
 import { thin } from '../data/streams';
-import { LIME, RACE } from '../theme';
-import { LineChart } from '../ui/charts';
-import { Big, Card, Orb, SessionRow, Stats } from '../ui/parts';
+import { TRACE, atLeast, timeTicks } from '../lib/scales';
+import { AMBER, LIME, RACE } from '../theme';
+import { Dots, LineChart } from '../ui/charts';
+import { Big, Card, SessionRow, Stats } from '../ui/parts';
 import { Stream } from '../ui/Stream';
 import { Grid, None, Title, planKey, type PageProps } from './common';
 
 export function Racing({ m, open, active }: PageProps & { active: boolean }) {
   const races = m.sessions.filter((s) => s.race);
+  const check = raceCheck(m);
+  const silent = lastReading(m, 'rhr')?.age ?? 0;
   const last = races[0];
+  const bike = races.filter((r) => r.sport === 'ride' && r.watts !== null);
+  const first = -Math.max(30, ...bike.map((r) => daysBetween(r.day, m.today)));
   const detail = useDetail(last?.id ?? null);
   const s = detail.status === 'ready' ? detail.detail.streams : undefined;
   const line = s?.watts?.length ? s.watts : s?.heartrate;
-  const height = s?.fixed_altitude ?? s?.altitude;
   const coming = m.plan.filter((p) => p.race || p.category === 'NOTE');
   return (
     <>
       <Title kicker={`Racing${races.length ? `, since ${shortDay(races.at(-1)!.day, m.today)}` : ''}`} line={raceLine(m)} />
       <Grid>
-        <Orb span={8} height={350} label="Every bike race by date and average power" />
+        <Card span={8} title="Every bike race: average power" note="Watts"><Dots label="Race power by date" height={330} x={[first, 0]} y={atLeast(bike.map((r) => r.watts), 150, 300, 50)} ticks={monthTicks(m.today, -first, innerWidth > 700 ? 1 : 3)} onOpen={(id) => open('session', id)}
+          dots={bike.map((r) => ({ id: r.id, x: -daysBetween(r.day, m.today), y: r.watts!, color: RACE, big: true, title: withoutRace(r.name), text: `${shortDay(r.day, m.today)}, ${Math.round(r.watts!)} W` }))} /></Card>
         <Card span={4} title="Coming up" className="scroll">
           {coming.length ? coming.slice(0, 8).map((p, i) => { const d = daysBetween(m.today, p.day); return (
             <button key={planKey(p)} className="coming" onClick={() => open('plan', planKey(p))}>
@@ -30,12 +35,14 @@ export function Racing({ m, open, active }: PageProps & { active: boolean }) {
               <span><b>{p.title}</b>{longDay(p.day)}{p.priority ? `, ${p.priority} race` : p.category === 'NOTE' ? ', note' : ''}{p.km && p.secs ? `, planned at ${clock(p.secs)}` : ''}</span>
             </button>); }) : <None>No races or notes in your calendar.</None>}
         </Card>
+        {check && <Card span={12} title={`Ready for ${check.race.title}?`} note={<mark className="tag">{check.days === 0 ? 'Today' : `${check.days} days`}</mark>}>
+          <div className="checks">{check.checks.map((c) => <div key={c.name}><span>{c.name}</span><b>{c.text}</b>{c.need !== null && <i><em style={{ width: `${Math.min(100, (c.have / c.need) * 100)}%`, background: c.have / c.need >= 0.7 ? LIME : c.have / c.need >= 0.4 ? AMBER : RACE }} /></i>}</div>)}</div>
+          {check.since !== null && check.since > 14 && <p>Your last recorded run was {check.since} days ago.{silent > 3 ? ` Your watch has also sent nothing for ${silent} days, so check that runs are syncing.` : ''}</p>}
+        </Card>}
         <Card span={7} title={last ? `Last race: ${withoutRace(last.name)}` : 'Last race'} note={last ? shortDay(last.day, m.today) : undefined} onMore={last ? () => open('session', last.id) : undefined} more="Full race detail">
           {last ? <>
             <Stats items={[last.watts !== null ? [`${Math.round(last.watts)} W`, 'Average'] : last.speed !== null && [`${pace(last.speed)} /km`, 'Pace'], last.np !== null ? [`${Math.round(last.np)} W`, 'Normalised'] : last.secs !== null && [duration(last.secs), 'Time'], last.hr !== null && [`${Math.round(last.hr)}`, 'Average bpm'], last.climb !== null && [`${num(last.climb)} m`, 'Climbed']]} />
-            {line?.length ? <div className="over">
-              {height?.length ? <LineChart label="Course height" height={150} lines={[{ name: 'Height', unit: 'm', color: '#ffffff66', fill: true, width: 1, values: thin(height, 200) }]} hover={null} onHover={() => undefined} /> : null}
-              <LineChart label={s?.watts?.length ? 'Race power' : 'Race heart rate'} height={150} lines={[{ name: s?.watts?.length ? 'Power' : 'Heart rate', unit: s?.watts?.length ? 'W' : 'bpm', color: RACE, values: thin(line, 120) }]} />
+            {line?.length ? <div className="room"><LineChart label={s?.watts?.length ? 'Race power' : 'Race heart rate'} height={210} axis={s?.watts?.length ? TRACE.power('ride') : TRACE.heart()} ticks={timeTicks(thin(s?.time ?? [], 120), innerWidth < 700 ? 4 : 7)} lines={[{ name: s?.watts?.length ? 'Power' : 'Heart rate', unit: s?.watts?.length ? 'W' : 'bpm', color: RACE, fill: true, values: thin(line, 120) }]} />
             </div> : <None>{detail.status === 'loading' ? 'Loading the race.' : 'No second-by-second detail for this race.'}</None>}
           </> : <None>No races recorded yet.</None>}
         </Card>

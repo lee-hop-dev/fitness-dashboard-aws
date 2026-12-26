@@ -14,7 +14,9 @@ Serverless fitness dashboard. The site is a React app in `app/`, served by Cloud
 ## The app (`app/`)
 - `src/data/load.ts` fetches, `model.ts` turns the raw files into one typed model, and pages only read the model. Put every sum or date rule in `model.ts` or `insights.ts`, with a test.
 - Six pages in `src/pages/` slide sideways. Detail opens in panels from `src/panels/`. The address is `#/page/panel/id` (`src/route.ts`).
-- `src/stars/` draws one star per session or night. `layouts.ts` holds the position for each page. Every star is a real record, and none is decorative.
+- `src/stars/` draws one star per session, shown on the Year page only. Every star is a real record, and none is decorative.
+- Chart scales live in `src/lib/scales.ts`. Each measure has one fixed scale per sport, so sessions compare by eye. Use `atLeast` where the data may outgrow it. Every chart needs both axes.
+- `src/data/bests.ts` compares the last 90 days with the best ever.
 - Colours and spacing come from the variables at the top of `styles.css`, sport colours from `theme.ts`.
 - Use local dates (`src/lib/dates.ts`), never `toISOString()`, for day cut-offs.
 - CloudFront answers a missing file with the home page and a 200. Check the content type, as `load.ts` does.

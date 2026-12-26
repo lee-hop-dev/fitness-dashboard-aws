@@ -5,16 +5,12 @@
 - **Deploys:** merging to `main` now deploys through GitHub Actions with a short-lived AWS login. No AWS keys are stored in GitHub. CloudShell is no longer needed for routine deploys.
 - **Alerts:** the alerts topic had no email subscriber, so alarms and budget warnings went nowhere. Alerts now go to `lee.hopkins@gmail.com`. Needs one click to confirm.
 - **Budget:** now counts spend before credits. It read $0 while credits lasted, so no tier could fire.
+- **Site password:** every page and data file asks for one, checked by a CloudFront function. Set or change it in the AWS console under CloudFront, Functions, KeyValueStores, `training-os-site-password`, key `password`. Any username works. The site stays locked until it is set.
+- **Data API:** the nine data routes now need an AWS sign-in, because they returned the same data to anyone. The pages can no longer fall back to the API if `dashboard.json` is over 48 hours old.
 - **Removed the public `/trigger-sync` route.** Unknown addresses started the collector on 18 and 20 December. Run a manual sync from the Lambda console.
 - **Removed the shutdown token.** The shutdown function never read it. The budget-triggered shutdown is unchanged.
 - **Pinned `aws-cdk-lib`** so a deploy builds the same template each time.
 - **Issues:** the `claude` label or an `@claude` comment starts Claude, which opens a pull request.
-
-## 26 December 2026: site password
-
-- **The whole site asks for a password**, including data files. A CloudFront function checks it, so there is no server and no meaningful cost.
-- **Set or change it:** AWS console, CloudFront, Functions, KeyValueStores, `training-os-site-password`, key `password`. Any username works. Until it is set, the site stays locked.
-- **The data API now needs an AWS sign-in.** It returned the same data to anyone. The pages use `dashboard.json`, so they are unaffected while the daily sync runs. If `dashboard.json` is more than 48 hours old, the pages can no longer fall back to the API.
 
 ## Session: 2026-07-16 — Performance Improvement Programme (branch: perf-improvements)
 

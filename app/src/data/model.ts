@@ -42,6 +42,8 @@ export interface Curve { label: string; allTime: boolean; x: number[]; y: number
 export interface Model {
   today: string; generatedAt: Date | null; year: number;
   sessions: Session[]; days: Day[]; plan: Planned[];
+  /** The text of the coach's note for today. Null when there is none. `coach.ts` reads it. */
+  coach: string | null;
   weeks: { start: string; total: number; bySport: Record<Sport, number> }[];
   ytd: Record<Sport, Totals>; ytdAll: Totals;
   ftp: number | null; eftp: number | null; wPrime: number | null; weight: number | null; thresholdSpeed: number | null; runEftp: number | null;
@@ -100,6 +102,10 @@ export function toPlanned(e: RawEvent): Planned | null {
     notes: (e.description ?? '').trim(), rest: /^rest( day)?$/i.test(name.trim()),
   };
 }
+
+/** `COACH 2030-01-31`: a note from the coach, for that day. */
+const COACH = /^COACH (\d{4}-\d\d-\d\d)$/;
+const coachDay = (e: RawEvent) => (e.category === 'NOTE' ? COACH.exec((e.name ?? '').trim())?.[1] ?? null : null);
 
 function toCurves(set: RawCurveSet | undefined, axis: 'secs' | 'distance'): Curve[] {
   return (set?.list ?? []).flatMap((c) => {
@@ -176,7 +182,8 @@ export function buildModel(dash: RawDashboard, events: RawEvent[], seg: RawSegme
   return {
     today, sessions, days, weeks, ytd, ytdAll,
     generatedAt: dash.generated_at ? new Date(dash.generated_at) : null, year: +(dash.ytd?.year ?? today.slice(0, 4)),
-    plan: events.flatMap((e) => toPlanned(e) ?? []).filter((e) => e.day >= today).sort((a, b) => a.day.localeCompare(b.day)),
+    coach: events.filter((e) => coachDay(e) === today && e.start_date_local?.slice(0, 10) === today).sort((a, b) => (b.id ?? 0) - (a.id ?? 0)).map((e) => e.description ?? '')[0] ?? null,
+    plan: events.filter((e) => coachDay(e) === null).flatMap((e) => toPlanned(e) ?? []).filter((e) => e.day >= today).sort((a, b) => a.day.localeCompare(b.day)),
     ftp: pos(rideSet?.ftp), eftp: pos(info.find((i) => i.type === 'Ride')?.eftp), runEftp: pos(info.find((i) => i.type === 'Run')?.eftp),
     wPrime: pos(info.find((i) => i.type === 'Ride')?.wPrime), weight: latest((a) => a.icu_weight), thresholdSpeed: pos(runSet?.threshold_pace),
     power: toCurves(dash.power_curve, 'secs'), pace: toCurves(dash.pace_curve, 'distance'),

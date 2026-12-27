@@ -1,40 +1,15 @@
 import { addDays, daysBetween, longDay, weekday } from '../lib/dates';
 import { num, plural } from '../lib/format';
+import { coachNote } from './coach';
 import { lastDay, lastReading, mean, nextRace, readings, recent, total, type Model, type Planned, type Sport } from './model';
 
 export type Headline = [string, string];
 
-/**
- * Readiness out of 100: form counts for half, sleep 30% and HRV 20%. Sleep and
- * HRV count only with readings in the last few days. Otherwise the score is
- * rescaled to what is there. With no fitness data there is no score.
- */
-export interface Ready { score: number; basis: string; parts: { name: string; score: number | null; share: number }[] }
-export function readiness(m: Model): Ready | null {
-  const now = lastDay(m);
-  if (!now || now.form === null) return null;
-  const clamp = (v: number) => Math.max(0, Math.min(100, v));
-  const parts = [{ w: 0.5, s: clamp(50 + now.form * 2) }];
-  const used = ['form'];
-  const within = (key: 'hrv' | 'sleep', days: number) => readings(m, key).filter((r) => r.day > addDays(m.today, -days)).map((r) => r.value);
-  const sleep = within('sleep', 3);
-  if (sleep.length) { parts.push({ w: 0.3, s: clamp((mean(sleep)! / 8) * 100) }); used.push('sleep'); }
-  const hrv = within('hrv', 7);
-  if (hrv.length > 1) { parts.push({ w: 0.2, s: clamp(50 + (hrv[hrv.length - 1]! - hrv[0]!) * 0.5) }); used.push('HRV'); }
-  const part = (name: string, key: string, share: number) => ({ name, share, score: used.includes(key) ? Math.round(parts[used.indexOf(key)]!.s) : null });
-  const weight = parts.reduce((t, p) => t + p.w, 0);
-  return {
-    score: Math.round(parts.reduce((t, p) => t + p.s * p.w, 0) / weight),
-    basis: used.length === 1 ? 'on form alone' : `from ${used.slice(0, -1).join(', ')} and ${used[used.length - 1]}`,
-    parts: [part('Form', 'form', 50), part('Sleep', 'sleep', 30), part('HRV', 'HRV', 20)],
-  };
-}
-
 export const formWord = (form: number) => (form > 15 ? 'very fresh' : form > 5 ? 'fresh' : form > -10 ? 'balanced' : form > -25 ? 'tired' : 'very tired');
 
+/** The headline on days without a coach's note. */
 export function todayLine(m: Model): Headline {
-  const form = lastDay(m)?.form ?? null;
-  const lead = form === null ? 'Good to see you.' : { 'very fresh': 'You’re very fresh.', fresh: 'You’re fresh.', balanced: 'You’re nicely balanced.', tired: 'You’re carrying some fatigue.', 'very tired': 'You’re very tired.' }[formWord(form)]!;
+  const lead = coachNote(m) === 'unreadable' ? 'Today’s coach’s note couldn’t be read.' : 'No coach’s note today.';
   const plan = m.plan.filter((p) => p.day === m.today && p.category !== 'NOTE');
   const done = m.sessions.filter((s) => s.day === m.today);
   if (plan.some((p) => p.race)) return [lead, `It’s race day: ${plan.find((p) => p.race)!.title}.`];

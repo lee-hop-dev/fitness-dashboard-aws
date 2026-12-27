@@ -1,7 +1,8 @@
-import { formWord, inDays, readiness, todayLine } from '../data/insights';
+import { coachNote, morningCall, overruled, type Level, type Verdict } from '../data/coach';
+import { formWord, inDays, todayLine } from '../data/insights';
 import { lastDay, lastReading, nextRace, type Planned } from '../data/model';
 import { addDays, daysBetween, longDay, shortDay, weekday } from '../lib/dates';
-import { clock, duration, num, signed } from '../lib/format';
+import { duration, num, plural, signed } from '../lib/format';
 import { AMBER, LIME, RACE } from '../theme';
 import { Bars } from '../ui/charts';
 import { Big, Card, SessionRow, Stats } from '../ui/parts';
@@ -9,12 +10,42 @@ import { Grid, None, Title, planKey, type PageProps } from './common';
 
 const size = (p: Planned) => (p.km ? `${num(p.km, p.km % 1 > 0.05 && p.km % 1 < 0.95 ? 1 : 0)} km` : p.secs ? duration(p.secs) : '');
 
+const WORD: Record<Verdict, string> = { go: 'Go', trim: 'Trim', easy: 'Easy', rest: 'Rest', ask: 'No readings' };
+const LEVEL: Record<Level, string> = { good: LIME, amber: AMBER, red: RACE, none: '#ffffff66' };
+
+function Coach({ m, open }: PageProps) {
+  const note = coachNote(m);
+  const call = morningCall(m);
+  const main = m.plan.find((p) => p.day === m.today && p.category !== 'NOTE');
+  const done = m.sessions.filter((s) => s.day === m.today).length;
+  const tone = { go: LIME, trim: AMBER, easy: AMBER, rest: RACE, ask: '#dbe3f8' }[call.verdict];
+  const ready = note !== null && note !== 'unreadable';
+  const instead = overruled(call.verdict, !!main && !main.rest);
+  return (
+    <div className="coach">
+      {ready ? <header className="title note">
+        <p>Coach’s note, {weekday(m.today)} {longDay(m.today)}</p>
+        <h1><b>{instead ?? note.call}</b>{instead && ' This morning’s readings change the plan.'}</h1>
+        {instead && <p className="why"><strong>Last night’s note:</strong> {note.call}</p>}
+        {note.why.map((w, i) => <p key={i} className="why">{w}</p>)}
+        {note.watch && <p className="why"><strong>Watch:</strong> {note.watch}</p>}
+        {note.written && <p className="by">Written {note.written}</p>}
+      </header> : <Title kicker={`${weekday(m.today)} ${longDay(m.today)}`} line={todayLine(m)} />}
+      <Card title="This morning’s call" note={<mark className="tag verdict" style={{ background: tone }}>{WORD[call.verdict]}</mark>} onMore={main && !main.rest ? () => open('plan', planKey(main)) : undefined} more="See the full workout">
+        <Big value={call.title} size={28} />
+        {call.text && <p>{call.text}</p>}
+        {done > 0 && <p>{plural(done, 'session')} recorded today.</p>}
+        <dl className="signals">{call.signals.map((s) => <div key={s.name}><dt><i style={{ background: LEVEL[s.level] }} />{s.name}</dt><dd>{s.text}{s.level === 'amber' || s.level === 'red' ? <span className="sr">, {s.level === 'red' ? 'well outside normal' : 'outside normal'}</span> : null}</dd></div>)}</dl>
+        {call.waiting && <p className="foot">Last night’s readings aren’t in yet, so this may change.</p>}
+      </Card>
+    </div>
+  );
+}
+
 export function Today({ m, open }: PageProps) {
-  const ready = readiness(m);
   const now = lastDay(m);
-  const today = m.plan.filter((p) => p.day === m.today && p.category !== 'NOTE');
-  const main = today[0];
   const race = nextRace(m);
+  const races = m.plan.filter((p) => p.race).slice(0, 3);
   const week = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(m.today, i);
     const plans = m.plan.filter((p) => p.day === day && p.category !== 'NOTE');
@@ -28,25 +59,8 @@ export function Today({ m, open }: PageProps) {
 
   return (
     <>
-      <Title kicker={`Today, ${weekday(m.today)} ${longDay(m.today)}`} line={todayLine(m)} />
+      <Coach m={m} open={open} />
       <Grid>
-        <Card span={5} title="Readiness" note={ready ? <mark className="tag">{ready.basis}</mark> : undefined} className="tall">
-          {ready ? <div className="ready">
-            <svg viewBox="0 0 200 200" role="img" aria-label={`Readiness ${ready.score} out of 100`}>
-              <circle cx="100" cy="100" r="86" className="dial" pathLength="100" strokeDasharray="75 100" />
-              <circle cx="100" cy="100" r="86" className="dial on" pathLength="100" strokeDasharray={`${ready.score * 0.75} 100`} />
-              <text x="100" y="118">{ready.score}</text><text x="100" y="146" className="of">out of 100</text>
-            </svg>
-            <dl className="parts">{ready.parts.map((p) => <div key={p.name}><dt><i style={{ background: p.score === null ? '#ffffff44' : p.score >= 60 ? LIME : p.score >= 40 ? AMBER : RACE }} />{p.name}<small>{p.share}% of the score</small></dt><dd>{p.score ?? 'No data'}</dd></div>)}</dl>
-          </div> : <None>Readiness needs fitness data. It arrives with the next sync.</None>}
-        </Card>
-        <Card span={4} title={today.length > 1 ? `Today, ${today.length} sessions` : 'Today'} note={main?.load ? `${Math.round(main.load)} TSS` : undefined}
-          onMore={main && !main.rest ? () => open('plan', planKey(main)) : undefined} more="See the workout">
-          {main ? <><Big value={size(main) || main.title} size={size(main) ? 46 : 30} /><p>{size(main) ? main.title : ''}{main.km && main.secs ? `, about ${duration(main.secs)}` : ''}{today.length > 1 ? `. Then ${today.slice(1).map((p) => p.title).join(', ')}.` : ''}</p></> : <None>Nothing planned.</None>}
-        </Card>
-        <Card span={3} title="Next race" note={race ? shortDay(race.day, m.today) : undefined} onMore={race ? () => open('plan', planKey(race)) : undefined} more="Race details">
-          {race ? <><Big value={daysBetween(m.today, race.day)} unit={daysBetween(m.today, race.day) === 1 ? 'day' : 'days'} size={46} color={LIME} /><p>{race.title}{race.km && race.secs ? `, planned at ${clock(race.secs)}` : ''}</p></> : <None>No race in your calendar.</None>}
-        </Card>
         <Card span={7} title="Next seven days" note={planned ? `${num(planned)} TSS planned` : undefined}>
           <Bars height={110} color="rgba(255,255,255,.5)" label="Planned load for the next seven days" bars={week.map((d) => ({
             value: d.load, top: d.load ? num(d.load) : '', color: d.plans.some((p) => p.race) ? LIME : undefined,
@@ -55,6 +69,9 @@ export function Today({ m, open }: PageProps) {
             onClick: d.plans[0] ? () => open('plan', planKey(d.plans[0]!)) : undefined,
           }))} />
         </Card>
+        <Card span={5} title="Next races">
+          {races.length ? races.map((p) => <button key={planKey(p)} className="session" onClick={() => open('plan', planKey(p))}><i style={{ background: RACE }} /><span className="session-name">{p.title}</span><span className="session-day">{shortDay(p.day, m.today)}</span><b>{p.day === m.today ? 'Today' : plural(daysBetween(m.today, p.day), 'day')}</b></button>) : <None>No race in your calendar.</None>}
+        </Card>
         <Card span={5} title="Where you stand" note={now ? (now.form !== null ? formWord(now.form) : undefined) : undefined}>
           {now ? <Stats cols={3} items={[now.ctl !== null && [num(now.ctl, 1), 'Fitness'], now.atl !== null && [num(now.atl, 1), 'Fatigue'], now.form !== null && [signed(now.form), 'Form']]} /> : <None>No fitness data yet.</None>}
           <div className="split">
@@ -62,7 +79,7 @@ export function Today({ m, open }: PageProps) {
             {seen ? <Stats cols={3} items={[hrv && [`${Math.round(hrv.value)} ms`, 'HRV'], sleep && [duration(sleep.value * 3600), 'Sleep'], rhr && [`${Math.round(rhr.value)}`, 'Resting HR']]} /> : <None>Nothing received yet.</None>}
           </div>
         </Card>
-        <Card span={7} title="Latest sessions" onMore={() => open('sessions')} more="All sessions" className="last">
+        <Card span={7} title="Latest sessions" onMore={() => open('sessions')} more="All sessions">
           {m.sessions.length ? m.sessions.slice(0, 5).map((s) => <SessionRow key={s.id} s={s} today={m.today} open={(id) => open('session', id)} />) : <None>No sessions yet.</None>}
         </Card>
       </Grid>

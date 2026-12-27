@@ -74,7 +74,7 @@ export function Architecture() {
               <li>A 4-digit PIN covers the pages and the data files. Five wrong tries start a wait that doubles each time.</li>
               <li>Each function can reach only the tables, files and keys it needs.</li>
               <li>Releases use a short-lived AWS login. No AWS keys are stored in GitHub.</li>
-              <li>Fitness, fatigue, FTP and best efforts come from Intervals.icu as they are, never recalculated here. The readiness score is worked out here, from form, sleep and HRV.</li>
+              <li>Fitness, fatigue, FTP and best efforts come from Intervals.icu as they are, never recalculated here. The morning call is worked out here, from HRV, resting heart rate, sleep and form.</li>
             </ul>
           </Block>
         </div>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, daysBetween, weekStart } from '../lib/dates';
 import { clock, duration, pace, signed } from '../lib/format';
-import { bodyLine, fitnessLine, raceLine, readiness, todayLine, raceCheck } from './insights';
+import { bodyLine, fitnessLine, raceLine, todayLine, raceCheck } from './insights';
 import { atLeast, timeTicks } from '../lib/scales';
 import { against } from './bests';
 import { buildModel, curveAt, lastDay, lastReading, looksLikeRace, monthly, planTitle, toPlanned, toSession, weekly } from './model';
@@ -45,18 +45,6 @@ describe('plan', () => {
     expect(toPlanned({ start_date_local: '2030-05-01', category: 'TARGET', name: 'Weekly' })).toBeNull();
   });
   it('drops days that have gone', () => expect(make({}, [{ start_date_local: '2030-03-09', category: 'WORKOUT', name: 'Old' }]).plan).toHaveLength(0));
-});
-
-describe('readiness', () => {
-  it('has no score without fitness data', () => expect(readiness(make())).toBeNull());
-  it('uses form alone when watch readings are old', () => {
-    const m = make({ wellness: { wellness: [well(20, { hrv: 50, sleepSecs: 28800 }), well(0)] } });
-    expect(readiness(m)).toMatchObject({ score: 70, basis: 'on form alone' });
-  });
-  it('adds sleep and HRV when they are fresh', () => {
-    const m = make({ wellness: { wellness: [well(2, { hrv: 50, sleepSecs: 28800 }), well(1, { hrv: 60, sleepSecs: 28800 }), well(0)] } });
-    expect(readiness(m)).toMatchObject({ score: 76, basis: 'from form, sleep and HRV' });
-  });
 });
 
 describe('headlines', () => {

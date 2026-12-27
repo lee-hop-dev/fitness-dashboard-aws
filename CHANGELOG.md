@@ -1,5 +1,13 @@
 # V2 Dashboard Changelog
 
+## 27 December 2026: the coach's note leads Today
+
+- **Wrong:** Today opened with an automatic line and a readiness score out of 100. The score did not say what to do, and coaching notes had nowhere to show.
+- **Coach's note:** the newest calendar note named `COACH` and today's date is now the first thing on the page. With no note, or one that can't be read, the page says so.
+- **This morning's call:** Go, Trim, Easy or Rest, with the session to do. The page works it out from HRV, resting heart rate, sleep and form, against your own normal. It replaces the readiness score. With no watch readings it never says Go. If it says Easy or Rest, it takes over the headline and last night's note moves below.
+- **Also:** Next races lists three. Coach's notes stay out of the plan and the race list.
+- **Checked:** 47 unit tests; the rule gives the same answer as the coach's own version on 3,000 invented cases; note, no note, unreadable note, each verdict, race day, empty calendar and silent watch in a browser; 1440, 900 and 390 px; automated accessibility scan. No cost change.
+
 ## 26 December 2026: architecture joins the new site
 
 - **Wrong:** Architecture in the info panel opened the old page, and the old pages had no way back.

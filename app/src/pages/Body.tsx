@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { bodyLine, normal, readiness } from '../data/insights';
+import { bodyLine, normal } from '../data/insights';
 import { lastReading, readings } from '../data/model';
 import { longDay, shortDay, weekday } from '../lib/dates';
 import { duration } from '../lib/format';
@@ -48,8 +48,8 @@ export function Body({ m }: PageProps) {
         </Card>
         <Card span={4} title="Watch sync" className="last">
           {quiet === null ? <None>Nothing received in the last six months.</None> : quiet > 1
-            ? <><Big value={quiet} unit="days silent" size={50} color={RACE} /><p>Readiness is {readiness(m)?.basis ?? 'waiting for data'}. HRV and sleep count again once your watch data arrives.</p></>
-            : <><Big value="Up to date" size={36} color={LIME} /><p>Last reading {quiet === 0 ? 'today' : 'yesterday'}. Readiness is {readiness(m)?.basis}.</p></>}
+            ? <><Big value={quiet} unit="days silent" size={50} color={RACE} /><p>The morning call on Today leaves out what is missing. HRV and sleep count again once your watch data arrives.</p></>
+            : <><Big value="Up to date" size={36} color={LIME} /><p>Last reading {quiet === 0 ? 'today' : 'yesterday'}. It feeds the morning call on Today.</p></>}
         </Card>
       </Grid>
     </>

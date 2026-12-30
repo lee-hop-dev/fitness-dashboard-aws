@@ -49,6 +49,8 @@ export interface Model {
   weeks: { start: string; total: number; bySport: Record<Sport, number> }[];
   ytd: Record<Sport, Totals>; ytdAll: Totals;
   ftp: number | null; eftp: number | null; wPrime: number | null; weight: number | null; thresholdSpeed: number | null; runEftp: number | null;
+  /** Best power in a ride at set lengths, in seconds. Straight from Intervals.icu. */
+  peaks: { secs: number[]; of: Map<string, (number | null)[]> };
   power: Curve[]; pace: Curve[]; segments: { ride: Segment[]; run: Segment[] };
 }
 
@@ -196,6 +198,7 @@ export function buildModel(dash: RawDashboard, events: RawEvent[], seg: RawSegme
     plan: events.filter((e) => coachDay(e) === null).flatMap((e) => toPlanned(e) ?? []).filter((e) => e.day >= today).sort((a, b) => a.day.localeCompare(b.day)),
     ftp: pos(rideSet?.ftp), eftp: pos(info.find((i) => i.type === 'Ride')?.eftp), runEftp: pos(info.find((i) => i.type === 'Run')?.eftp),
     wPrime: pos(info.find((i) => i.type === 'Ride')?.wPrime), weight: latest((a) => a.icu_weight), thresholdSpeed: pos(runSet?.threshold_pace),
+    peaks: { secs: dash.ride_peaks?.secs ?? [], of: new Map(Object.entries(dash.ride_peaks?.watts ?? {}).map(([id, v]) => [id, v.map(pos)])) },
     power: toCurves(dash.power_curve, 'secs'), pace: toCurves(dash.pace_curve, 'distance'),
     segments: { ride: seg.cycling ?? [], run: seg.running ?? [] },
   };

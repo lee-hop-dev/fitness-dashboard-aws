@@ -1,7 +1,7 @@
 import { addDays, daysBetween, longDay, weekday } from '../lib/dates';
 import { num, plural } from '../lib/format';
 import { coachNote } from './coach';
-import { lastDay, lastReading, mean, nextRace, readings, recent, total, type Model, type Planned, type Sport } from './model';
+import { lastDay, lastReading, mean, nextRace, readings, recent, total, type Model, type Planned, type Session, type Sport } from './model';
 
 export type Headline = [string, string];
 
@@ -81,6 +81,20 @@ export function inDays(day: string, today: string): string {
   const d = daysBetween(today, day);
   return d === 0 ? 'today' : d === 1 ? 'tomorrow' : d < 7 ? `on ${weekday(day)}` : `on ${longDay(day)}`;
 }
+export interface RacePeaks { race: Session; tops: (number | null)[] }
+/** Average, then best 20, 5 and 1 minutes and 5 seconds, for each bike race, oldest first. What Intervals.icu lacks stays missing. */
+export function racePeaks(m: Model): RacePeaks[] {
+  return m.sessions.filter((s) => s.race && s.sport === 'ride' && s.watts !== null).reverse().map((race) => {
+    const best = m.peaks.of.get(race.id);
+    return { race, tops: [race.watts, ...[1200, 300, 60, 5].map((x) => best?.[m.peaks.secs.indexOf(x)] ?? null)] };
+  });
+}
+/** Where each band of the bar starts and stops. The top of a band is the real figure, because a longer effort lies inside it. */
+export function bandsOf(tops: (number | null)[]): [number, number][] {
+  let from = 0;
+  return tops.map((t) => { const start = from; if (t !== null) from = Math.max(from, t); return [start, from]; });
+}
+
 export function raceLine(m: Model): Headline {
   const races = m.sessions.filter((s) => s.race && s.sport === 'ride' && s.watts !== null);
   const next = nextRace(m);

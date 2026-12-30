@@ -4,6 +4,8 @@ export const LIME = '#c8f169';
 export const RACE = '#ff8d6b';
 export const AMBER = '#ffb27a';
 export const COURSE = '#8fa3cf';
+/** Longest effort to shortest, cool to hot. */
+export const EFFORT_COLOR = ['#6b83d6', '#58c4dd', '#8ff0c0', '#ffd166', '#ff7a59'];
 export const SLEEP = '#5b8def';
 /** Above and below zero. */
 export const UP = '#6fdc8c';

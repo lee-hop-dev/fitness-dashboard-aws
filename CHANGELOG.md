@@ -1,5 +1,12 @@
 # V2 Dashboard Changelog
 
+## 30 December 2026: sprint, 1, 5 and 20 minute power for every race
+
+- **New:** the race power chart has a bar for each bike race with average, 20 minute, 5 minute, 1 minute and 5 second power. It shows the last 12, 26 or all, and tapping a bar opens the race.
+- **How it reads:** the top of each colour is the real best for that length. The figures are layered, not added, because the best minute lies inside the best five. Added up they would reach about 2,300 W, a power never ridden.
+- **Data:** the collector asks Intervals.icu for the best power in every ride, in one extra call a day. Nothing is recalculated. If the call fails, the last good set is used. A length a race was too short for is left out, and a race with no figures shows its average alone. Needs a collector deploy.
+- **Checked:** new unit tests in the app and the collector; every band measured against its figure in a browser; 1440, 900 and 390 px, with and without the new data. No cost change.
+
 ## 30 December 2026: the previous site is gone
 
 - **Removed:** the old pages at `/classic/` and the `docs/` folder, with its old copies of the data. The last version is in git at commit `3569990`.

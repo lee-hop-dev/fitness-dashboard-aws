@@ -3,8 +3,8 @@ import type { Axis } from '../lib/scales';
 
 type Y = (number | null)[];
 export interface Line { values: Y; color: string; name: string; unit?: string; fill?: boolean; width?: number; format?: (v: number) => string }
-/** A second measure behind the lines, read from its own marks on the right. */
-export interface Back { values: Y; axis: Axis; name: string; color: string; format: (v: number) => string }
+/** A second measure behind the lines, read from its own marks on the right. `share` keeps it to the lower part of the chart. */
+export interface Back { values: Y; axis: Axis; name: string; color: string; format: (v: number) => string; as?: 'bars' | 'area'; share?: number }
 interface LineProps {
   back?: Back; lines: Line[]; label: string; height: number; xs?: number[]; min?: number; max?: number; flip?: boolean;
   band?: [number, number]; at?: (i: number) => string; ticks?: [number, string][]; hover?: number | null; onHover?: (i: number | null) => void; axis?: Axis; refs?: { value: number; label: string }[];
@@ -22,10 +22,11 @@ export function Rules({ axis, flip }: { axis: Axis; flip?: boolean }) {
 }
 
 /** Marks on the right for the measure behind. The lines across belong to the left-hand scale. */
-function RightMarks({ axis }: { axis: Axis }) {
+function RightMarks({ axis, share = 1 }: { axis: Axis; share?: number }) {
   const lo = axis.ticks[0]!;
   const span = axis.ticks.at(-1)! - lo || 1;
-  return <div className="right-marks" aria-hidden="true">{axis.ticks.map((t) => <em key={t} style={{ bottom: `${((t - lo) / span) * 100}%` }}>{axis.text ? axis.text(t) : t}</em>)}</div>;
+  const every = Math.ceil((axis.ticks.length - 1) / (share < 1 ? 3 : 10));
+  return <div className="right-marks" aria-hidden="true">{axis.ticks.filter((_, i) => i % every === 0).map((t) => <em key={t} style={{ bottom: `${((t - lo) / span) * share * 100}%` }}>{axis.text ? axis.text(t) : t.toLocaleString('en-GB')}</em>)}</div>;
 }
 
 export function LineChart({ back, lines, label, height, xs, min, max, flip, band, at, ticks, hover, onHover, axis, refs }: LineProps) {
@@ -51,13 +52,13 @@ export function LineChart({ back, lines, label, height, xs, min, max, flip, band
     return d;
   };
   /** The shading under a line. It stops at a gap, so days with no reading are never painted in. */
-  const area = (v: Y) => {
+  const area = (v: Y, at = y) => {
     let d = '';
     let from: number | null = null;
     v.forEach((q, k) => {
       if (q === null) return;
       if (from === null) { d += `M${x(k).toFixed(1)} 300`; from = k; }
-      d += `L${x(k).toFixed(1)} ${y(q).toFixed(1)}`;
+      d += `L${x(k).toFixed(1)} ${at(q).toFixed(1)}`;
       if (v[k + 1] == null) { d += `V300Z`; from = null; }
     });
     return d;
@@ -72,18 +73,19 @@ export function LineChart({ back, lines, label, height, xs, min, max, flip, band
   };
   const values = i === null ? [] : lines.flatMap((l) => { const v = l.values[i]; return v == null ? [] : [{ l, v }]; });
   const behind = i === null ? null : back?.values[i] ?? null;
-  const yb = (v: number) => { const [a, b] = [back!.axis.ticks[0]!, back!.axis.ticks.at(-1)!]; return (1 - Math.max(0, Math.min(1, (v - a) / (b - a || 1)))) * 300; };
+  const yb = (v: number) => { const [a, b] = [back!.axis.ticks[0]!, back!.axis.ticks.at(-1)!]; return (1 - Math.max(0, Math.min(1, (v - a) / (b - a || 1))) * (back!.share ?? 1)) * 300; };
   const half = (1000 / Math.max(1, n)) * 0.36;
   const latest = lines.map((l) => { const v = [...l.values].reverse().find((q) => q !== null); return v == null ? '' : `${l.name} ${show(l, v)}`; }).filter(Boolean).join(', ');
   return (
     <div className={`chart ${axis ? 'axed' : ''} ${back ? 'two' : ''}`}>
       <div className="plot" style={{ height }} onPointerMove={move} onPointerDown={move} onPointerLeave={() => set(null)} data-noswipe>
         {axis && <Rules axis={axis} flip={flip} />}
-        {back && <RightMarks axis={back.axis} />}
+        {back && <RightMarks axis={back.axis} share={back.share} />}
         <svg viewBox="0 0 1000 300" preserveAspectRatio="none" role="img" aria-label={`${label}. Latest: ${latest}.`}>
           <defs>{lines.map((l, k) => l.fill && <linearGradient key={k} id={`${id}${k}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={l.color} stopOpacity=".38" /><stop offset="1" stopColor={l.color} stopOpacity=".03" /></linearGradient>)}</defs>
           {band && <rect x="0" width="1000" y={Math.min(y(band[0]), y(band[1]))} height={Math.abs(y(band[0]) - y(band[1]))} fill="#fff" opacity=".1" />}
-          {back?.values.map((v, k) => { if (v === null) return null; const [a, b] = [Math.max(0, x(k) - half), Math.min(1000, x(k) + half)]; return <rect key={`b${k}`} x={a} width={b - a} y={yb(v)} height={300 - yb(v)} fill={back.color} opacity={k === i ? 1 : 0.62} />; })}
+          {back?.as === 'area' && <path d={area(back.values, yb)} fill={back.color} opacity=".42" />}
+          {back?.as !== 'area' && back?.values.map((v, k) => { if (v === null) return null; const [a, b] = [Math.max(0, x(k) - half), Math.min(1000, x(k) + half)]; return <rect key={`b${k}`} x={a} width={b - a} y={yb(v)} height={300 - yb(v)} fill={back.color} opacity={k === i ? 1 : 0.62} />; })}
           {lines.map((l, k) => { const d = path(l.values); return (
             <g key={k}>
               {l.fill && <path d={area(l.values)} fill={`url(#${id}${k})`} />}

@@ -4,9 +4,9 @@ import { daysBetween, longDay, monthTicks, shortDay } from '../lib/dates';
 import { lastReading, withoutRace } from '../data/model';
 import { clock, duration, num, pace } from '../lib/format';
 import { thin } from '../data/streams';
-import { TRACE, atLeast, timeTicks } from '../lib/scales';
-import { AMBER, LIME, RACE } from '../theme';
-import { Dots, LineChart } from '../ui/charts';
+import { TRACE, atLeast, heightAxis, timeTicks } from '../lib/scales';
+import { AMBER, COURSE, LIME, RACE } from '../theme';
+import { Dots, Legend, LineChart } from '../ui/charts';
 import { Big, Card, SessionRow, Stats } from '../ui/parts';
 import { Stream } from '../ui/Stream';
 import { Grid, None, Title, planKey, type PageProps } from './common';
@@ -21,6 +21,9 @@ export function Racing({ m, open, active }: PageProps & { active: boolean }) {
   const detail = useDetail(last?.id ?? null);
   const s = detail.status === 'ready' ? detail.detail.streams : undefined;
   const line = s?.watts?.length ? s.watts : s?.heartrate;
+  // Intervals.icu corrects the height when a sensor sticks, so that copy comes first
+  const height = thin(s?.fixed_altitude ?? s?.altitude ?? [], 120);
+  const course = height.some((v) => v !== null);
   const coming = m.plan.filter((p) => p.race || p.category === 'NOTE');
   return (
     <>
@@ -42,7 +45,9 @@ export function Racing({ m, open, active }: PageProps & { active: boolean }) {
         <Card span={7} title={last ? `Last race: ${withoutRace(last.name)}` : 'Last race'} note={last ? shortDay(last.day, m.today) : undefined} onMore={last ? () => open('session', last.id) : undefined} more="Full race detail">
           {last ? <>
             <Stats items={[last.watts !== null ? [`${Math.round(last.watts)} W`, 'Average'] : last.speed !== null && [`${pace(last.speed)} /km`, 'Pace'], last.np !== null ? [`${Math.round(last.np)} W`, 'Normalised'] : last.secs !== null && [duration(last.secs), 'Time'], last.hr !== null && [`${Math.round(last.hr)}`, 'Average bpm'], last.climb !== null && [`${num(last.climb)} m`, 'Climbed']]} />
-            {line?.length ? <div className="room"><LineChart label={s?.watts?.length ? 'Race power' : 'Race heart rate'} height={210} axis={s?.watts?.length ? TRACE.power('ride') : TRACE.heart()} ticks={timeTicks(thin(s?.time ?? [], 120), innerWidth < 700 ? 4 : 7)} lines={[{ name: s?.watts?.length ? 'Power' : 'Heart rate', unit: s?.watts?.length ? 'W' : 'bpm', color: RACE, fill: true, values: thin(line, 120) }]} />
+            {line?.length ? <div className="room"><LineChart label={s?.watts?.length ? 'Race power' : 'Race heart rate'} height={250} axis={s?.watts?.length ? TRACE.power('ride') : TRACE.heart()} ticks={timeTicks(thin(s?.time ?? [], 120), innerWidth < 700 ? 4 : 7)} lines={[{ name: s?.watts?.length ? 'Power' : 'Heart rate', unit: s?.watts?.length ? 'W' : 'bpm', color: RACE, fill: true, values: thin(line, 120) }]}
+              at={(i) => clock(thin(s?.time ?? [], 120)[i] ?? 0)} back={course ? { as: 'area', share: 0.4, name: 'Height', color: COURSE, values: height, axis: heightAxis(height), format: (v) => `${num(v)} m` } : undefined} />
+              <Legend items={[[s?.watts?.length ? 'Power, W' : 'Heart rate, bpm', RACE], ...(course ? [['Course height, m, right-hand scale', COURSE] as [string, string]] : [])]} />
             </div> : <None>{detail.status === 'loading' ? 'Loading the race.' : 'No second-by-second detail for this race.'}</None>}
           </> : <None>No races recorded yet.</None>}
         </Card>

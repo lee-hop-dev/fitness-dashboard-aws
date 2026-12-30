@@ -1106,7 +1106,7 @@ def sync_upcoming_events(api_key: str) -> dict:
                 Bucket=FRONTEND_BUCKET,
                 Key="data/upcoming_events.json",
                 Body=json.dumps(events, indent=2),
-                CacheControl="public, max-age=300",
+                CacheControl="no-cache",  # see write_dashboard_json
                 ContentType="application/json"
             )
             logger.info(f"Wrote {len(events)} events to S3: data/upcoming_events.json")
@@ -1318,7 +1318,9 @@ def write_dashboard_json() -> dict:
         Key="data/dashboard.json",
         Body=body,
         ContentType="application/json",
-        CacheControl="public, max-age=300",
+        # The edge checks for a new copy each time, so a sync shows straight away.
+        # An unchanged file is not sent again.
+        CacheControl="no-cache",
     )
     logger.info(
         f"Wrote data/dashboard.json to s3://{FRONTEND_BUCKET} "

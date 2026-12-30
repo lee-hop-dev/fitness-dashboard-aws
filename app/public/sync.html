@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1024">
+<meta name="robots" content="noindex, nofollow">
+<title>Sync | Training OS</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<!-- Nothing links to this page. It is served at /sync, behind the site login, and
+     the function it calls checks that login and a second PIN of its own. -->
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: radial-gradient(120% 90% at 50% 0, #3a2a5c 0, #141c3c 45%, #0a1024 100%); color: #fff; font: 16px/1.5 system-ui, sans-serif; }
+main { width: min(320px, 100%); text-align: center; }
+h1 { margin: 0 0 4px; font-size: 26px; }
+p { margin: 0; color: #c3cee8; }
+label { display: block; margin-top: 26px; color: #c3cee8; }
+input { display: block; width: 100%; margin: 8px 0 14px; padding: 14px 0 14px .35em; border: 2px solid #ffffff66; border-radius: 20px; background: #0c142ecc; color: inherit; font-size: 32px; letter-spacing: .35em; text-align: center; }
+input:focus-visible { outline: 0; border-color: #c8f169; }
+button { width: 100%; height: 52px; border: 0; border-radius: 26px; background: #c8f169; color: #0a1024; font: 600 17px system-ui, sans-serif; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+button:disabled { background: #ffffff2e; color: #c3cee8; cursor: default; }
+#message { min-height: 4.5em; margin-top: 16px; }
+#message.bad { color: #ffb4a8; }
+#message.good { color: #c8f169; }
+a { color: #c8f169; display: inline-block; padding: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Run a sync</h1>
+  <p id="last">Checking the last sync</p>
+  <form id="form">
+    <label for="pin">Enter your 6-digit sync PIN</label>
+    <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required autofocus>
+    <button id="go">Run sync</button>
+  </form>
+  <p id="message" role="status"></p>
+  <a href="/">Open Training OS</a>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const DATA = '/data/dashboard.json';
+const WAIT = 7 * 60 * 1000; // the collector stops itself after 5 minutes
+let busy = false;
+
+const say = (text, kind = '') => { $('message').textContent = text; $('message').className = kind; };
+const lock = (on, label) => { busy = on; $('go').disabled = on; $('pin').disabled = on; $('go').textContent = label; };
+
+/** When the data file on the site was written. Null if that cannot be read. */
+async function written() {
+  try {
+    const r = await fetch(DATA, { method: 'HEAD', cache: 'no-store' });
+    const at = r.ok && (r.headers.get('content-type') || '').includes('json') ? Date.parse(r.headers.get('last-modified')) : NaN;
+    return Number.isNaN(at) ? null : at;
+  } catch { return null; }
+}
+function show(at) {
+  const d = new Date(at);
+  const today = d.toDateString() === new Date().toDateString();
+  $('last').textContent = at === null ? 'The last sync time could not be read'
+    : `Last synced ${today ? 'today' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} at ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+}
+
+/** Done means that the site has new data, not only that the request was accepted. */
+async function follow(before) {
+  const started = Date.now();
+  while (Date.now() - started < WAIT) {
+    await new Promise((r) => setTimeout(r, 4000));
+    const now = await written();
+    if (now !== null && now !== before) { show(now); say('Sync finished. Your new data is on the site.', 'good'); return; }
+    say(`Syncing, ${Math.round((Date.now() - started) / 1000)} seconds so far. It usually takes less than a minute.`);
+  }
+  say('No new data after 7 minutes. The sync may have failed. The collector’s log in CloudWatch will say why.', 'bad');
+}
+
+async function run() {
+  if (busy) return;
+  if (!/^[0-9]{6}$/.test($('pin').value)) { say('Enter 6 digits.', 'bad'); return; }
+  const pin = $('pin').value;
+  $('pin').value = '';
+  lock(true, 'Starting');
+  say('');
+  const before = await written();
+  let r, reply = {};
+  try {
+    r = await fetch('/sync/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin }) });
+    reply = await r.json().catch(() => ({}));
+  } catch { r = null; }
+  if (r && r.status === 202) {
+    lock(true, 'Syncing');
+    await follow(before);
+  } else if (r && r.status === 401 && !reply.message) {
+    location.reload(); // the site login has run out, so this brings back the first PIN
+    return;
+  } else {
+    say(reply.message || 'The sync could not be started. Check your connection and try again.', 'bad');
+  }
+  lock(false, 'Run sync');
+  $('pin').focus();
+}
+
+$('form').addEventListener('submit', (e) => { e.preventDefault(); void run(); });
+written().then(show);
+</script>
+</body>
+</html>

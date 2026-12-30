@@ -1,5 +1,13 @@
 # V2 Dashboard Changelog
 
+## 30 December 2026: a page that runs a sync
+
+- **New:** `/sync` has a button that starts the collector and then waits until the new data is on the site. Nothing links to it.
+- **Secure:** the page being unlinked is not counted as protection. The function checks the site login itself, because the API has its own address that anyone can call. It then needs a separate 6-digit PIN. Five wrong tries start a wait that doubles from 15 minutes to 24 hours, counted apart from the site PIN. One sync every ten minutes at most. It can start the collector and nothing else, always with the same fixed request.
+- **To set or change the PIN:** AWS Systems Manager, Parameter Store, `/training-os/sync-pin`, SecureString, 6 digits. Until it exists the page says it has not been set up.
+- **Fixed on the way:** `dashboard.json` and `upcoming_events.json` were held at the edge for 5 minutes, so a finished sync looked as if it had failed. The edge now checks for a new copy each time. Needs a collector deploy.
+- **Checked:** 9 new unit tests, covering forged, expired and missing logins, lockout, the ten minute gap and a PIN that is not set; the page in a browser against each reply. Every infrastructure deploy now checks that the route is shut without a login. One small Lambda that runs only when used, so no real cost change.
+
 ## 30 December 2026: 12 month best beside best ever
 
 - **New:** "How close to your best" has a 12 month column to the left of Best ever, and a paler bar behind the 90 day one. The percentage is still measured against best ever. The sport panels show it too.

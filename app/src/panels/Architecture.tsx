@@ -23,14 +23,14 @@ const MORNING: [string, string][] = [
 ];
 
 const SERVICES: [Kind, string, string][] = [
-  ['schedule', 'EventBridge', 'Starts the daily run. Nothing else does.'],
-  ['compute', 'Lambda', 'All the code that runs: the collector, the PIN check, Strava sign-in, the data API, the operations widget and the shutdown.'],
+  ['schedule', 'EventBridge', 'Starts the daily run.'],
+  ['compute', 'Lambda', 'All the code that runs: the collector, the PIN check, the manual sync, Strava sign-in, the data API, the operations widget and the shutdown.'],
   ['storage', 'DynamoDB', 'Three tables, for sessions, daily wellness and curves. Billed by use, so idle costs nothing.'],
   ['storage', 'S3', 'Holds the site and the data files the collector writes. The two are kept apart, so a release never touches your data.'],
   ['delivery', 'CloudFront', 'Serves the site from close by, and checks your sign-in on every request.'],
-  ['delivery', 'API Gateway', 'Takes the PIN check. It also has a data API that needs an AWS sign-in, which the site does not use.'],
+  ['delivery', 'API Gateway', 'Takes the PIN check and the manual sync. It also has a data API that needs an AWS sign-in, which the site does not use.'],
   ['security', 'Secrets Manager', 'Keeps the Intervals.icu and Strava keys. They are read when needed and never stored in the code.'],
-  ['security', 'Parameter Store', 'Keeps the PIN and the key that signs your login, both encrypted.'],
+  ['security', 'Parameter Store', 'Keeps both PINs and the key that signs your login, all encrypted.'],
   ['compute', 'CloudWatch and SNS', 'Watches for errors, slow runs and database faults, and emails when one appears.'],
   ['compute', 'CDK', 'Describes all of the above in Python, so the whole system can be rebuilt from the repository.'],
 ];
@@ -72,6 +72,7 @@ export function Architecture() {
           <Block title="Keeping it safe">
             <ul className="plain">
               <li>A 4-digit PIN covers the pages and the data files. Five wrong tries start a wait that doubles each time.</li>
+              <li>A sync can be started by hand, but only with that login and a second PIN of 6 digits, and once in ten minutes at most.</li>
               <li>Each function can reach only the tables, files and keys it needs.</li>
               <li>Releases use a short-lived AWS login. No AWS keys are stored in GitHub.</li>
               <li>Fitness, fatigue, FTP and best efforts come from Intervals.icu as they are, never recalculated here. The morning call is worked out here, from HRV, resting heart rate, sleep and form.</li>

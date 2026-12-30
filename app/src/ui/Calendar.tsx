@@ -16,7 +16,8 @@ export function Calendar({ m, open }: { m: Model; open: (kind: PanelKind, id?: s
   next.setMonth(next.getMonth() + 1);
   const end = isoDate(next);
   const weeks: string[][] = [];
-  for (let d = start; d < end; d = addDays(d, 7)) weeks.push(Array.from({ length: 7 }, (_, i) => addDays(d, i)));
+  // Latest week first, so today is near the top and not below the fold
+  for (let d = start; d < end; d = addDays(d, 7)) weeks.unshift(Array.from({ length: 7 }, (_, i) => addDays(d, i)));
   const shift = (n: number) => { const d = parseDay(first); d.setMonth(d.getMonth() + n); setMonth(isoDate(d).slice(0, 7)); };
   const on = (d: string) => ({ done: m.sessions.filter((s) => s.day === d), plan: m.plan.filter((p) => p.day === d) });
   const now = on(picked);

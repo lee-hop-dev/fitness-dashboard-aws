@@ -1,5 +1,11 @@
 # V2 Dashboard Changelog
 
+## 30 December 2026: calendar shows the latest week first
+
+- **Wrong:** the training calendar ran oldest to newest, so the current week was the bottom row.
+- **Fix:** weeks run newest to oldest within a month. Days still run Monday to Sunday across, and each week keeps its own TSS total.
+- **Checked:** 1440 and 390 px with real data. No cost change.
+
 ## 27 December 2026: the coach's note leads Today
 
 - **Wrong:** Today opened with an automatic line and a readiness score out of 100. The score did not say what to do, and coaching notes had nowhere to show.

@@ -10,7 +10,7 @@ import { AMBER, COURSE, LIME, RACE } from '../theme';
 import { Legend, LineChart } from '../ui/charts';
 import { Choice } from '../ui/Choice';
 import { Big, Card, SessionRow, Stats } from '../ui/parts';
-import { RacePower } from '../ui/RacePower';
+import { EFFORTS, RacePower } from '../ui/RacePower';
 import { Stream } from '../ui/Stream';
 import { Grid, None, Title, planKey, type PageProps } from './common';
 
@@ -21,6 +21,7 @@ export function Racing({ m, open, active }: PageProps & { active: boolean }) {
   const last = races[0];
   const bars = racePeaks(m);
   const [shown, setShown] = useState(26);
+  const [only, setOnly] = useState<number | null>(null);
   const detail = useDetail(last?.id ?? null);
   const s = detail.status === 'ready' ? detail.detail.streams : undefined;
   const line = s?.watts?.length ? s.watts : s?.heartrate;
@@ -32,8 +33,8 @@ export function Racing({ m, open, active }: PageProps & { active: boolean }) {
     <>
       <Title kicker={`Racing${races.length ? `, since ${shortDay(races.at(-1)!.day, m.today)}` : ''}`} line={raceLine(m)} />
       <Grid>
-        <Card span={8} title="Power in each race, watts" note={<Choice label="Races shown" value={shown} set={setShown} options={[[12, '12 races'], [26, '26'], [999, 'All']]} />}>
-          {bars.length ? <><RacePower bars={bars.slice(-shown)} height={330} today={m.today} onOpen={(id) => open('session', id)} /><p className="foot">The top of each colour is your best for that length in the race. Tap a bar to open it.</p></> : <None>No bike races recorded yet.</None>}
+        <Card span={8} title={only === null ? 'Power in each race, watts' : `${EFFORTS[only]} power in each race, watts`} note={<Choice label="Races shown" value={shown} set={setShown} options={[[12, '12 races'], [26, '26'], [999, 'All']]} />}>
+          {bars.length ? <><RacePower bars={bars.slice(-shown)} height={330} today={m.today} onOpen={(id) => open('session', id)} only={only} setOnly={setOnly} /><p className="foot">{only === null ? 'The top of each colour is your best for that length in the race. Tap a length to see it alone, or a bar to open the race.' : `Showing ${EFFORTS[only]} alone. Tap it again for the full range.`}</p></> : <None>No bike races recorded yet.</None>}
         </Card>
         <Card span={4} title="Coming up" className="scroll">
           {coming.length ? coming.slice(0, 8).map((p, i) => { const d = daysBetween(m.today, p.day); return (

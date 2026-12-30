@@ -197,7 +197,14 @@ button.bar-cell:hover .bar { filter: brightness(1.25); }
 .stacks button { position: relative; flex: 1 1 0; min-width: 0; border-radius: 5px; }
 /* The dividing line is drawn inside each band, so it never adds to the height */
 .stacks button i { position: absolute; left: 0; right: 0; border-top: 1px solid var(--night); }
-.stacks button i:last-child { border-top: 0; border-radius: 4px 4px 0 0; }
+.stacks button i:last-of-type { border-top: 0; border-radius: 4px 4px 0 0; }
+.stacks em { position: absolute; left: 50%; transform: translate(-50%, -3px); font-style: normal; font-size: 13px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 6px 0 0 -10px; font-size: 14px; color: var(--soft); }
+.key button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 10px; border-radius: 22px; border: 1.5px solid transparent; }
+.key button:hover { background: rgba(255, 255, 255, .1); }
+.key i { width: 10px; height: 10px; border-radius: 50%; }
+.key [aria-pressed=true] { border-color: #fff; background: rgba(255, 255, 255, .16); color: #fff; font-weight: 600; }
+.key .off i { opacity: .45; }
 .stacks button.hot { filter: brightness(1.18); }
 .race-bars:hover .stacks button:not(.hot) { opacity: .6; }
 .race-bars .readout { width: 218px; white-space: normal; }

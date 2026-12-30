@@ -30,6 +30,8 @@ export const TRACE = {
   split: () => fixed(90, 180, 15, clock),
   cadence: (s: Sport) => (s === 'run' ? fixed(120, 200, 20) : s === 'row' ? fixed(16, 40, 4) : fixed(0, 120, 20)),
 };
+/** Race power, longest effort first. The three long ones share a scale, so switching between them compares them. */
+export const RACE_POWER: [number, number][] = [[400, 50], [400, 50], [400, 50], [600, 100], [1000, 200]];
 export const POWER_CURVE = fixed(0, 1400, 200);
 export const PACE_CURVE = fixed(180, 420, 60, clock);
 

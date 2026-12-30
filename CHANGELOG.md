@@ -1,5 +1,11 @@
 # V2 Dashboard Changelog
 
+## 30 December 2026: show one race effort at a time
+
+- **New:** on the race power chart, picking Sprint, 1 min, 5 min, 20 min or Average in the key shows that power alone for every race. Picking it again brings back the full range.
+- **How it reads:** bars start at zero, with the figure on top where there is room. The scale fits the length, as the difference between two 20 minute efforts is lost on a 1,000 W scale. Average, 20 and 5 minutes share one scale, so switching between them compares them. A race too short for a length shows a gap.
+- **Checked:** mouse, touch and keyboard; every bar against its figure for all five lengths; 1440 and 390 px. No cost change.
+
 ## 30 December 2026: best effort figures above the bar
 
 - **Changed:** in "How close to your best", the length, 90 day, 12 month and best ever figures share one line, with the bar at full width below. Phones already had this layout. It now applies at every width, on Ride and run and in the sport panels.

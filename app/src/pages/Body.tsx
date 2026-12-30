@@ -4,19 +4,18 @@ import { lastReading, readings } from '../data/model';
 import { longDay, shortDay, weekday } from '../lib/dates';
 import { duration } from '../lib/format';
 import { atLeast, fixed } from '../lib/scales';
-import { LIME, RACE, SPORT_COLOR } from '../theme';
+import { LIME, RACE, SLEEP } from '../theme';
 import { Choice } from '../ui/Choice';
-import { Bars, LineChart } from '../ui/charts';
+import { Bars, Legend, LineChart } from '../ui/charts';
 import { Big, Card } from '../ui/parts';
 import { Grid, None, Title, type PageProps } from './common';
 
 export function Body({ m }: PageProps) {
-  const [span, setSpan] = useState(42);
+  const [span, setSpan] = useState(90);
   const hrv = lastReading(m, 'hrv');
   const rhr = lastReading(m, 'rhr');
   const sleep = lastReading(m, 'sleep');
   const seen = [hrv, rhr, sleep].flatMap((r) => (r ? [r] : [])).sort((a, b) => a.age - b.age)[0];
-  const quiet = seen ? seen.age : null;
   // The chart ends at the last reading, so an old gap does not squash it
   const end = seen ? m.days.findIndex((d) => d.day === seen.day) + 1 : m.days.length;
   const days = m.days.slice(Math.max(0, end - span), end);
@@ -24,6 +23,8 @@ export function Body({ m }: PageProps) {
   const usual = (k: 'hrv' | 'rhr' | 'sleep') => normal(m, k);
   const ticks = days.length > 1 ? ([[0, shortDay(days[0]!.day, m.today)], [1, shortDay(days.at(-1)!.day, m.today)]] as [number, string][]) : undefined;
   const at = (i: number) => shortDay(days[i]!.day, m.today);
+  // Both scales share the lines across: 10 on the left is 2 hours on the right
+  const scale = atLeast(days.flatMap((d) => [d.hrv, d.rhr]), 0, 80, 10);
   const card = (key: 'hrv' | 'rhr', title: string, unit: string, color: string, last: typeof hrv) => {
     const u = usual(key);
     return (
@@ -38,18 +39,19 @@ export function Body({ m }: PageProps) {
       <Grid>
         <div className="wide-choice"><Choice label="Chart range" value={span} set={setSpan} options={[[42, '6 weeks'], [90, '3 months'], [181, '6 months']]} /></div>
         {card('hrv', 'HRV', 'ms', LIME, hrv)}
-        {card('rhr', 'Resting heart rate', 'bpm', SPORT_COLOR.ride, rhr)}
+        {card('rhr', 'Resting heart rate', 'bpm', RACE, rhr)}
         <Card span={4} title="Sleep, hours" note={sleep ? shortDay(sleep.day, m.today) : undefined}>
           {sleep ? <><Big value={duration(sleep.value * 3600)} size={50} /><p>{usual('sleep') !== null && `Your six-month average is ${duration(usual('sleep')! * 3600)}.`}</p>
             <Bars height={230} axis={fixed(0, 10, 2)} color="rgba(255,255,255,.5)" label="Sleep, last seven readings" bars={weekNights.map((n, i) => ({ value: n.value, color: i === weekNights.length - 1 ? LIME : undefined, title: `${longDay(n.day)}: ${duration(n.value * 3600)}`, label: weekday(n.day).slice(0, 1) }))} /></> : <None>No readings yet.</None>}
         </Card>
-        <Card span={8} title="Sleep over time, hours">
-          <LineChart label="Sleep" height={190} at={at} ticks={ticks} axis={fixed(0, 10, 2)} lines={[{ name: 'Sleep', color: '#e3a9ff', fill: true, values: days.map((d) => d.sleep), format: (v) => duration(v * 3600) }]} />
+        <Card span={5} title="Sleep over time, hours">
+          <LineChart label="Sleep" height={250} at={at} ticks={ticks} axis={fixed(0, 10, 2)} lines={[{ name: 'Sleep', color: SLEEP, fill: true, values: days.map((d) => d.sleep), format: (v) => duration(v * 3600) }]} />
         </Card>
-        <Card span={4} title="Watch sync" className="last">
-          {quiet === null ? <None>Nothing received in the last six months.</None> : quiet > 1
-            ? <><Big value={quiet} unit="days silent" size={50} color={RACE} /><p>The morning call on Today leaves out what is missing. HRV and sleep count again once your watch data arrives.</p></>
-            : <><Big value="Up to date" size={36} color={LIME} /><p>Last reading {quiet === 0 ? 'today' : 'yesterday'}. It feeds the morning call on Today.</p></>}
+        <Card span={7} title="HRV, resting heart rate and sleep" className="last">
+          <LineChart label="HRV, resting heart rate and sleep" height={250} at={at} ticks={ticks} axis={scale} lines={[
+            { name: 'HRV', unit: 'ms', color: LIME, values: days.map((d) => d.hrv) }, { name: 'Resting heart rate', unit: 'bpm', color: RACE, values: days.map((d) => d.rhr) },
+          ]} back={{ name: 'Sleep', color: SLEEP, values: days.map((d) => d.sleep), axis: { ticks: scale.ticks.map((t) => t / 5) }, format: (v) => duration(v * 3600) }} />
+          <Legend items={[['HRV, ms', LIME], ['Resting heart rate, bpm', RACE], ['Sleep, hours, right-hand scale', SLEEP]]} />
         </Card>
       </Grid>
     </>

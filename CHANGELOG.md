@@ -1,5 +1,13 @@
 # V2 Dashboard Changelog
 
+## 30 December 2026: one chart for HRV, resting heart rate and sleep
+
+- **New:** the Body page has one chart with sleep as blue bars and HRV and resting heart rate as lines. Sleep reads on the right-hand scale, in hours. The two scales share the same lines across.
+- **Removed:** the Watch sync card. The page heading still says when the watch last sent HRV if it goes quiet.
+- **Changed:** the page opens on 3 months. Sleep is blue and resting heart rate is coral wherever they are drawn on this page, so a colour means one thing.
+- **Wrong:** the shading under a line ran straight across missing days, so Sleep over time looked as if it had readings it did not. It now stops at a gap, on every chart.
+- **Checked:** 1440, 900 and 390 px with real data, including the gap in HRV from 7 November to 16 December, which shows as a gap. No cost change.
+
 ## 30 December 2026: ramp rate under the fitness chart
 
 - **New:** a stepped strip under the fitness chart shows ramp rate, green when fitness is rising and blue when it is falling, with the latest figure beside it.

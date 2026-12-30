@@ -176,6 +176,9 @@ button.bar-cell:hover .bar { filter: brightness(1.25); }
 .rules span { position: absolute; left: 0; right: 0; height: 1px; background: rgba(255, 255, 255, .11); }
 .rules span:first-child, .rules .zero { background: rgba(255, 255, 255, .34); }
 .rules em { position: absolute; right: calc(100% + 9px); top: 50%; transform: translateY(-50%); font-style: normal; font-size: 13px; line-height: 1; color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.axed.two { padding-right: 34px; }
+.right-marks { position: absolute; inset: 0; pointer-events: none; }
+.right-marks em { position: absolute; left: calc(100% + 9px); transform: translateY(50%); font-style: normal; font-size: 13px; line-height: 1; color: var(--soft); font-variant-numeric: tabular-nums; }
 .axis-title { margin-top: 4px; font-size: 14px; text-align: center; color: var(--soft); }
 .ref { position: absolute; left: 0; right: 0; border-top: 1.5px dashed rgba(255, 255, 255, .6); pointer-events: none; }
 .ref em { position: absolute; right: 4px; bottom: 2px; padding: 0 5px; border-radius: 5px; background: rgba(10, 16, 36, .8); font-style: normal; font-size: 13px; }

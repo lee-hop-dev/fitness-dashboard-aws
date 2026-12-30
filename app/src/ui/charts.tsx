@@ -8,6 +8,7 @@ interface LineProps {
   band?: [number, number]; at?: (i: number) => string; ticks?: [number, string][]; hover?: number | null; onHover?: (i: number | null) => void; axis?: Axis; refs?: { value: number; label: string }[];
 }
 
+const Ticks = ({ ticks }: { ticks: [number, string][] }) => <div className="ticks">{ticks.map(([f, t]) => <span key={f} style={{ left: `${f * 100}%`, transform: `translateX(${f < 0.03 ? 0 : f > 0.97 ? -100 : -50}%)` }}>{t}</span>)}</div>;
 const show = (l: Line, v: number) => (l.format ? l.format(v) : `${Math.round(v)}`) + (l.unit ? ` ${l.unit}` : '');
 
 /** Line chart with a readout. Gaps in the data are gaps in the line. */
@@ -70,7 +71,45 @@ export function LineChart({ lines, label, height, xs, min, max, flip, band, at, 
             {at && <b>{at(i)}</b>}{values.map(({ l, v }) => <span key={l.name}><i style={{ background: l.color }} />{l.name} {show(l, v)}</span>)}
           </div>)}
       </div>
-      {ticks && <div className="ticks">{ticks.map(([f, t]) => <span key={f} style={{ left: `${f * 100}%`, transform: `translateX(${f < 0.03 ? 0 : f > 0.97 ? -100 : -50}%)` }}>{t}</span>)}</div>}
+      {ticks && <Ticks ticks={ticks} />}
+    </div>
+  );
+}
+
+interface StepsProps { values: Y; axis: Axis; label: string; height: number; up: string; down: string; ticks?: [number, string][]; hover: number | null; onHover: (i: number | null) => void; text: (v: number) => string }
+/** One step a day, coloured by which side of zero it falls. Lines up with a LineChart above it and shares its cursor. */
+export function Steps({ values, axis, label, height, up, down, ticks, hover, onHover, text }: StepsProps) {
+  const n = values.length;
+  const [lo, hi] = [axis.ticks[0]!, axis.ticks.at(-1)!];
+  const x = (k: number) => Math.max(0, Math.min(1, k / Math.max(1, n - 1))) * 1000;
+  const y = (v: number) => (1 - Math.max(0, Math.min(1, (v - lo) / (hi - lo)))) * 300;
+  // Each side is its own shape, resting on the zero line. A day with no value ends the shape.
+  const side = (sign: 1 | -1) => {
+    let d = '';
+    let pen = false;
+    values.forEach((v, k) => {
+      if (v === null) { if (pen) d += `V${y(0)}Z`; pen = false; return; }
+      const h = y(v * sign > 0 ? v : 0).toFixed(1);
+      d += `${pen ? '' : `M${x(k - 0.5).toFixed(1)} ${y(0)}`}V${h}H${x(k + 0.5).toFixed(1)}`;
+      pen = true;
+    });
+    return pen ? `${d}V${y(0)}Z` : d;
+  };
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    const b = e.currentTarget.getBoundingClientRect();
+    onHover(Math.round(Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * (n - 1)));
+  };
+  const last = [...values].reverse().find((v) => v !== null);
+  return (
+    <div className="chart axed">
+      <div className="plot" style={{ height }} onPointerMove={move} onPointerDown={move} onPointerLeave={() => onHover(null)} data-noswipe>
+        <Rules axis={axis} />
+        <svg viewBox="0 0 1000 300" preserveAspectRatio="none" role="img" aria-label={`${label}.${last == null ? '' : ` Latest: ${text(last)}.`}`}>
+          {([[1, up], [-1, down]] as const).map(([sign, color]) => <path key={sign} d={side(sign)} fill={color} fillOpacity=".3" stroke={color} strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />)}
+        </svg>
+        {hover !== null && <span className="cursor" style={{ left: `${x(hover) / 10}%` }} />}
+      </div>
+      {ticks && <Ticks ticks={ticks} />}
     </div>
   );
 }
@@ -134,7 +173,7 @@ export function Dots({ dots, x, y, ticks, height, label, flip, xTitle, onOpen }:
         <svg role="img" aria-label={`${label}. ${dots.length} sessions.`}>{dots.map((d, k) => <circle key={d.id} cx={`${px(d) * 100}%`} cy={`${py(d) * 100}%`} r={k === hot ? 7 : d.big ? 5 : 3.6} fill={d.color} fillOpacity={k === hot ? 1 : 0.72} stroke={k === hot ? '#fff' : 'none'} strokeWidth="2" />)}</svg>
         {h && <div className="readout" style={{ ...(px(h) > 0.5 ? { right: `${103 - px(h) * 100}%` } : { left: `${3 + px(h) * 100}%` }), top: `${Math.min(70, py(h) * 100)}%` }}><b>{h.title}</b><span>{h.text}</span></div>}
       </div>
-      <div className="ticks">{ticks.map(([f, t]) => <span key={f} style={{ left: `${f * 100}%`, transform: `translateX(${f < 0.03 ? 0 : f > 0.97 ? -100 : -50}%)` }}>{t}</span>)}</div>
+      <Ticks ticks={ticks} />
       {xTitle && <p className="axis-title">{xTitle}</p>}
     </div>
   );

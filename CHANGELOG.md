@@ -1,5 +1,12 @@
 # V2 Dashboard Changelog
 
+## 30 December 2026: more backgrounds, changing every second day
+
+- **New:** seven more night-sky mountain photos join the original. The date picks the photo, so every device shows the same one. It changes every second day and repeats after 16.
+- **Weight:** only the photo in use loads, and each is about the size of the original. If one is missing, the plain night colour shows.
+- **Credit:** every photographer is named in the info panel. All photos are under the Unsplash licence.
+- **Checked:** the rotation has tests. Contrast of text that sits straight on the photo was measured for all eight, and every page was looked at. No cost change.
+
 ## 30 December 2026: course profile on the last race
 
 - **New:** the last race chart shows the course height along the bottom, behind the power line. Height reads on the right-hand scale. Moving along the chart gives the time, the power and the height together.

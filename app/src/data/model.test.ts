@@ -119,6 +119,17 @@ describe('now against best ever', () => {
     expect(one).toMatchObject({ share: 0.75, bestFrom: { name: 'A', day: '2025-01-02' } });
   });
   it('turns pace round, as a shorter time is better', () => { expect(against(m, 'run', [5000])[0]!.share).toBe(0.75); });
+  it('has no 12 month figure when the file has no 12 month curve', () => { expect(against(m, 'ride', [60])[0]).toMatchObject({ year: null, yearShare: null, share: 0.75 }); });
+  it('keeps the 90 day and 12 month curves apart, whatever order they come in', () => {
+    const curve = (id: string, label: string, values: number[]) => ({ ...set(label, values), id });
+    const both = make({ power_curve: { list: [curve('1y', '1 year', [360, 240]), curve('90d', '90 days', [300, 200]), curve('all', 'All time', [400, 250])] }, pace_curve: { list: [curve('all', 'All time', [240, 1200]), curve('1y', '1 year', [250, 1250]), curve('90d', '90 days', [300, 1600])] } });
+    expect(against(both, 'ride', [60])[0]).toMatchObject({ now: 300, year: 360, best: 400, share: 0.75, yearShare: 0.9 });
+    expect(against(both, 'run', [5000])[0]).toMatchObject({ now: 1600, year: 1250, best: 1200, share: 0.75, yearShare: 0.96 });
+  });
+  it('never takes a curve for some other stretch as one of its own', () => {
+    const odd = make({ power_curve: { list: [{ ...set('42 days', [999, 999]), id: '42d' }, { ...set('All time', [400, 250]), id: 'all' }] } });
+    expect(against(odd, 'ride', [60])[0]).toMatchObject({ now: null, year: null, best: 400 });
+  });
 });
 
 describe('scales', () => {

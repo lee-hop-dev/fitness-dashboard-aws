@@ -1,5 +1,5 @@
 import { addDays, daysBetween, weekStart } from '../lib/dates';
-import type { RawActivity, RawCurveSet, RawDashboard, RawEvent, RawSegments, Segment } from './types';
+import type { RawActivity, RawCurve, RawCurveSet, RawDashboard, RawEvent, RawSegments, Segment } from './types';
 
 export type Sport = 'ride' | 'run' | 'row' | 'gym' | 'other';
 export const SPORTS: Sport[] = ['ride', 'run', 'row', 'gym', 'other'];
@@ -38,7 +38,9 @@ export interface Planned {
 export interface Totals { count: number; km: number; hours: number; load: number; climb: number }
 /** Where a best effort came from. */
 export interface Origin { id: string; name: string; day: string }
-export interface Curve { label: string; allTime: boolean; x: number[]; y: number[]; from: (Origin | null)[] }
+/** The stretch of time a set of best efforts covers. */
+export type Span = '90d' | '1y' | 'all';
+export interface Curve { label: string; span: Span; x: number[]; y: number[]; from: (Origin | null)[] }
 export interface Model {
   today: string; generatedAt: Date | null; year: number;
   sessions: Session[]; days: Day[]; plan: Planned[];
@@ -107,6 +109,13 @@ export function toPlanned(e: RawEvent): Planned | null {
 const COACH = /^COACH (\d{4}-\d\d-\d\d)$/;
 const coachDay = (e: RawEvent) => (e.category === 'NOTE' ? COACH.exec((e.name ?? '').trim())?.[1] ?? null : null);
 
+/** Told apart by id. A curve for any other stretch is left out, so it can never pass for one of these. */
+function spanOf(c: RawCurve): Span | null {
+  const id = c.id ?? '';
+  if (id === '90d' || id === '1y' || id === 'all') return id;
+  return /all/i.test(c.label ?? '') ? 'all' : /\b90\b/.test(c.label ?? '') ? '90d' : null;
+}
+
 function toCurves(set: RawCurveSet | undefined, axis: 'secs' | 'distance'): Curve[] {
   return (set?.list ?? []).flatMap((c) => {
     const xs = c[axis] ?? [];
@@ -124,7 +133,8 @@ function toCurves(set: RawCurveSet | undefined, axis: 'secs' | 'distance'): Curv
       const a = id ? set?.activities?.[id] : undefined;
       from.push(id && a?.start_date_local ? { id, name: untag((a.name ?? '').replace(/^Zwift - /, '')) || 'Session', day: a.start_date_local.slice(0, 10) } : null);
     });
-    return x.length > 1 ? [{ label: c.label ?? '', allTime: /all/i.test(c.label ?? ''), x, y, from }] : [];
+    const span = spanOf(c);
+    return x.length > 1 && span ? [{ label: c.label ?? '', span, x, y, from }] : [];
   });
 }
 
@@ -222,6 +232,8 @@ export function monthly(m: Model, sport: Sport) {
   for (const s of m.sessions) if (s.sport === sport && s.day.startsWith(`${m.year}-`)) out[+s.day.slice(5, 7) - 1]! += s.km ?? 0;
   return out;
 }
+
+export const curveOf = (curves: Curve[], span: Span) => curves.find((c) => c.span === span);
 
 /** The value a curve holds at `x`, only when the curve really has a point there. */
 /** The curve's nearest point to a length or distance, if it has one within 3%. */

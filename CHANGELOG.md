@@ -1,5 +1,13 @@
 # V2 Dashboard Changelog
 
+## 30 December 2026: 12 month best beside best ever
+
+- **New:** "How close to your best" has a 12 month column to the left of Best ever, and a paler bar behind the 90 day one. The percentage is still measured against best ever. The sport panels show it too.
+- **Data:** Intervals.icu's own one-year curve. The collector makes the same number of calls and asks for one more curve in each. Needs a collector deploy.
+- **Fixed on the way:** the app took any curve that was not all time to be the 90 day one, so a third curve could have passed for it. Curves are now told apart by id, with tests.
+- **Older data:** with no one-year curve in the file, the column stays away and nothing else changes.
+- **Checked:** 53 unit tests; 1440, 1100 and 390 px, with and without the new curve. No cost change.
+
 ## 30 December 2026: more backgrounds, changing every second day
 
 - **New:** seven more night-sky mountain photos join the original. The date picks the photo, so every device shows the same one. It changes every second day and repeats after 16.

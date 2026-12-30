@@ -1,5 +1,11 @@
 # V2 Dashboard Changelog
 
+## 30 December 2026: best effort figures above the bar
+
+- **Changed:** in "How close to your best", the length, 90 day, 12 month and best ever figures share one line, with the bar at full width below. Phones already had this layout. It now applies at every width, on Ride and run and in the sport panels.
+- **Fixed on the way:** "Half marathon" ran into the figure beside it in the running panel.
+- **Checked:** 1440, 1100 and 390 px with real data. No cost change.
+
 ## 30 December 2026: sprint, 1, 5 and 20 minute power for every race
 
 - **New:** the race power chart has a bar for each bike race with average, 20 minute, 5 minute, 1 minute and 5 second power. It shows the last 12, 26 or all, and tapping a bar opens the race.

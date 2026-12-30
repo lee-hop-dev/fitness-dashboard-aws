@@ -77,6 +77,26 @@ export function bodyLine(m: Model): Headline {
     : [`HRV is ${Math.round(hrv.value)},`, `${against} your normal of ${Math.round(usual)}.`];
 }
 
+export interface PlanText { text: string; steps: string[] }
+/**
+ * A planned session's notes, short enough for a list. Written advice becomes one paragraph.
+ * Workout steps keep every figure, one line for each part: "Main Set: Steady 45m 156-182w".
+ */
+export function planText(notes: string): PlanText {
+  const text: string[] = [];
+  const steps: string[] = [];
+  const ends = (s: string) => (/[.!?:]$/.test(s) ? s : `${s}.`);
+  for (const block of notes.split(/\n\s*\n/)) {
+    const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+    const first = lines.findIndex((l) => /^[-•*]\s/.test(l));
+    if (first < 0) { text.push(...lines.map((l) => ends(l.replace(/\s*\|\s*/g, ', ')))); continue; }
+    const does = lines.filter((l) => /^[-•*]\s/.test(l)).map((l) => l.replace(/^[-•*]\s+/, ''));
+    steps.push(`${first ? `${lines.slice(0, first).join(' ')}: ` : ''}${does.join(', ')}`);
+    text.push(...lines.slice(first).filter((l) => !/^[-•*]\s/.test(l)).map(ends));
+  }
+  return { text: text.join(' '), steps };
+}
+
 export function inDays(day: string, today: string): string {
   const d = daysBetween(today, day);
   return d === 0 ? 'today' : d === 1 ? 'tomorrow' : d < 7 ? `on ${weekday(day)}` : `on ${longDay(day)}`;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, daysBetween, weekStart } from '../lib/dates';
 import { clock, duration, pace, signed } from '../lib/format';
-import { bandsOf, bodyLine, fitnessLine, raceLine, racePeaks, todayLine, raceCheck } from './insights';
+import { bandsOf, bodyLine, fitnessLine, planText, raceLine, racePeaks, todayLine, raceCheck } from './insights';
 import { atLeast, timeTicks } from '../lib/scales';
 import { against } from './bests';
 import { buildModel, curveAt, lastDay, lastReading, looksLikeRace, monthly, planTitle, toPlanned, toSession, weekly } from './model';
@@ -162,6 +162,20 @@ describe('power in each race', () => {
   it('ends each band at its real figure, never at a sum', () => {
     expect(bandsOf([230, 250, 300, 450, 900])).toEqual([[0, 230], [230, 250], [250, 300], [300, 450], [450, 900]]);
     expect(bandsOf([250, null, null, 400, 700])).toEqual([[0, 250], [250, 250], [250, 250], [250, 400], [400, 700]]);
+  });
+});
+
+describe('a plan in short', () => {
+  it('keeps every step and figure, one line a part, with the advice apart', () => {
+    expect(planText('Warmup\n- Walk 200mtr 9:30/km Pace\n\nMain Set 2x\n- Run 1km 6:15/km Pace\n- Walk 100mtr\n\nKeep it easy. Stop if it hurts')).toEqual({
+      text: 'Keep it easy. Stop if it hurts.', steps: ['Warmup: Walk 200mtr 9:30/km Pace', 'Main Set 2x: Run 1km 6:15/km Pace, Walk 100mtr'] });
+  });
+  it('reads a race note as text', () => {
+    expect(planText('Club | Tuesday slot\n\nRoute to confirm.\nPredicted load 60.')).toEqual({ text: 'Club, Tuesday slot. Route to confirm. Predicted load 60.', steps: [] });
+  });
+  it('does not lose a remark written straight after the steps, or steps with no heading', () => {
+    expect(planText('- Spin 10m\nLegs loose')).toEqual({ text: 'Legs loose.', steps: ['Spin 10m'] });
+    expect(planText('')).toEqual({ text: '', steps: [] });
   });
 });
 

@@ -1,5 +1,13 @@
 # V2 Dashboard Changelog
 
+## 30 December 2026: the week ahead is written out on Today
+
+- **Wrong:** the next seven days showed as bars, and what each session was only appeared on hover, so a phone never showed it.
+- **New:** below the bars, every planned session has its day, name, description and TSS, with its distance or time. Tapping one still opens the full plan. Days with nothing planned are named at the end.
+- **How descriptions read:** written advice comes first, then the workout steps with every figure kept. A session with no TSS says so and never shows 0.
+- **Layout:** Next races, Where you stand and Latest sessions share the column beside it.
+- **Checked:** new unit tests on the wording; 1440, 900 and 390 px with this week's real plan, an empty week, a rest day, a race and a session already done. No cost change.
+
 ## 30 December 2026: show one race effort at a time
 
 - **New:** on the race power chart, picking Sprint, 1 min, 5 min, 20 min or Average in the key shows that power alone for every race. Picking it again brings back the full range.

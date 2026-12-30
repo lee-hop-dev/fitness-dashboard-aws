@@ -1,16 +1,12 @@
 #!/bin/bash
 # Check the live site: locked without a login, working with one.
 # Uses a login that lasts 5 minutes, signed with the same key as /unlock.
-#   check_site.sh [new|classic]
 set -euo pipefail
 
 URL="https://d3mtfyb3f9u51j.cloudfront.net"
-MODE="${1:-new}"
 fail() { echo "::error::$1"; exit 1; }
 
-pages="index.html data/dashboard.json"
-[ "$MODE" = new ] && pages="$pages classic/index.html classic/data/dashboard.json"
-for path in $pages; do
+for path in index.html sync data/dashboard.json strava-callback.html; do
   code=$(curl -s --retry 5 --retry-delay 5 -o /dev/null -w '%{http_code}' "$URL/$path")
   [ "$code" = 401 ] || fail "$path answered $code without a login. Expected 401."
 done
@@ -34,20 +30,20 @@ for try in $(seq 1 12); do
 done
 echo "The live page is the one just built"
 
-if [ "$MODE" = new ]; then
-  for file in $(grep -oE 'app/[A-Za-z0-9_-]+\.(js|css)' "$want" | sort -u); do
-    got=$(get "$file")
-    case "$got" in "200 "*javascript*|"200 text/css"*) echo "$file ok" ;; *) fail "$file answered $got" ;; esac
-  done
-  got=$(get classic/index.html); [ "${got%% *}" = 200 ] || fail "The previous site answered $got"
-  got=$(get classic/assets/js/index-page.js); case "$got" in "200 "*javascript*) ;; *) fail "The previous site's script answered $got" ;; esac
-fi
+for file in $(grep -oE 'app/[A-Za-z0-9_-]+\.(js|css)' "$want" | sort -u); do
+  got=$(get "$file")
+  case "$got" in "200 "*javascript*|"200 text/css"*) echo "$file ok" ;; *) fail "$file answered $got" ;; esac
+done
+
+# A missing page would come back as the home page with a 200, so read each one
+page() { get "$1" > /dev/null; grep -q "$2" "$tmp/out" || fail "$1 is not the page it should be"; }
+page strava-callback.html "strava/token"
+page cycling.html "ride/sport/ride"
+page activity.html "today/session"
 
 # Missing files come back as the home page with a 200, so read the JSON.
 # Print counts only. These logs are public.
-data="data/dashboard.json data/upcoming_events.json"
-[ "$MODE" = new ] && data="$data classic/data/dashboard.json"
-for file in $data; do
+for file in data/dashboard.json data/upcoming_events.json; do
   get "$file" > /dev/null
   python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$tmp/out" 2>/dev/null || fail "$file is not readable data"
 done

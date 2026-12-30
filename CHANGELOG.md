@@ -1,5 +1,13 @@
 # V2 Dashboard Changelog
 
+## 30 December 2026: the previous site is gone
+
+- **Removed:** the old pages at `/classic/` and the `docs/` folder, with its old copies of the data. The last version is at tag `classic-site`.
+- **Trap avoided:** a missing file comes back as the app's home page. An old `/classic/` bookmark would have opened the app at the wrong depth, where it looks for `classic/data/` and says the data did not load. The edge now sends those addresses to the matching page.
+- **Moved into `app/`:** the Strava return page, at the same address, and the YouTube browser key the app was reading out of an old page.
+- **Rolling back:** enter a commit of `main` in the Deploy frontend workflow. It covers any bad release, not only a return to the old site. Go back no further than this change without expecting the last check to complain, because older versions look for `/classic/`.
+- **Checked:** every old address, with and without a login; the live check now reads the return page and the old addresses, so a missing one cannot pass as the home page. No cost change.
+
 ## 30 December 2026: a page that runs a sync
 
 - **New:** `/sync` has a button that starts the collector and then waits until the new data is on the site. Nothing links to it.

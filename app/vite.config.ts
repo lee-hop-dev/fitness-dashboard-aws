@@ -4,14 +4,12 @@ import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
-// The YouTube browser key already ships in the previous site's race page.
-// Reading it from there keeps one copy in the repo. Set YOUTUBE_KEY to
-// replace it without a code change.
+// A browser key, so it is public by nature: it ships in the site's script and
+// works only from the site's own address. Set YOUTUBE_KEY to replace it.
 function youtubeKey(): string {
   if (process.env.YOUTUBE_KEY) return process.env.YOUTUBE_KEY;
-  const page = join(import.meta.dirname, '../docs/race-stream.html');
-  if (!existsSync(page)) return '';
-  return /apiKey:\s*'([^']+)'/.exec(readFileSync(page, 'utf8'))?.[1] ?? '';
+  const file = join(import.meta.dirname, 'youtube-key.txt');
+  return existsSync(file) ? readFileSync(file, 'utf8').trim() : '';
 }
 
 function commit(): string {

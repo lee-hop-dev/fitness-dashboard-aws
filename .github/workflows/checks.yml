@@ -18,20 +18,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
-      - name: JavaScript syntax
-        run: |
-          for f in docs/assets/js/*.js; do
-            if grep -qE '^(import|export) ' "$f"; then
-              node --input-type=module --check < "$f"
-            else
-              node --check "$f"
-            fi
-          done
-      - name: Build both versions of the site
+      - name: Build the site
         run: |
           for f in scripts/*.sh; do bash -n "$f"; done
-          bash scripts/build_site.sh classic
-          bash scripts/build_site.sh new
+          bash scripts/build_site.sh
       - name: Python syntax
         run: python -m compileall -q cdk scripts
       - name: Unit tests

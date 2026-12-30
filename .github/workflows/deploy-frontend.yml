@@ -1,19 +1,17 @@
 name: Deploy frontend
 
-# A merge deploys the app at / and the previous pages at /classic/.
-# To roll back, run this by hand and pick "classic". The next merge that
-# touches the site puts the app back, so revert the faulty change as well.
+# A merge deploys the site. To roll back, run this by hand with the commit to go
+# back to. The next merge that touches the site deploys the newest version again,
+# so revert the faulty change as well.
 on:
   push:
     branches: [main]
-    paths: ["app/**", "docs/**", "scripts/*_site.sh", "scripts/deploy_frontend.sh", ".github/workflows/deploy-frontend.yml"]
+    paths: ["app/**", "scripts/*_site.sh", "scripts/deploy_frontend.sh", ".github/workflows/deploy-frontend.yml"]
   workflow_dispatch:
     inputs:
-      site:
-        description: "new = the app. classic = roll back to the previous pages."
-        type: choice
-        options: [new, classic]
-        default: new
+      commit:
+        description: "Commit of main to go back to. Leave empty for the newest."
+        required: false
 
 permissions:
   id-token: write
@@ -27,10 +25,21 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      SITE: ${{ inputs.site || 'new' }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      # Only something that has been through review on main can go live
+      - name: Pick the version
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          if [ -n "$COMMIT" ]; then
+            echo "$COMMIT" | grep -qE '^[0-9a-f]{7,40}$' && git merge-base --is-ancestor "$COMMIT" HEAD \
+              || { echo "::error::$COMMIT is not a commit of main"; exit 1; }
+            git checkout -q --detach "$COMMIT"
+          fi
+          git log -1 --format='Deploying %h %s'
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
@@ -38,7 +47,7 @@ jobs:
           cache-dependency-path: app/package-lock.json
       # Build before asking for AWS access, so packages never see it
       - name: Test and build
-        run: bash scripts/build_site.sh "$SITE"
+        run: bash scripts/build_site.sh
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::656370357696:role/fitness-dashboard-github-deploy
@@ -46,4 +55,4 @@ jobs:
       - name: Deploy to S3 and clear the CloudFront cache
         run: bash scripts/deploy_frontend.sh
       - name: Check the live site
-        run: bash scripts/check_site.sh "$SITE"
+        run: bash scripts/check_site.sh

@@ -6,8 +6,7 @@ Architecture:
   S3 bucket (private, OAC access)  ←  CloudFront (HTTPS, global CDN)
 
 Deployment:
-  aws s3 sync docs/ s3://<bucket-name>/ --delete
-  aws cloudfront create-invalidation --distribution-id <id> --paths "/*"
+  scripts/build_site.sh, then scripts/deploy_frontend.sh
 
 Both bucket name and CloudFront distribution ID are emitted as
 CloudFormation Outputs for use in the Phase 4 runbook.

@@ -1,13 +1,16 @@
+import { useState } from 'react';
 import { raceCheck, raceLine } from '../data/insights';
 import { useDetail } from '../data/useDetail';
-import { daysBetween, longDay, monthTicks, shortDay } from '../lib/dates';
+import { daysBetween, longDay, shortDay } from '../lib/dates';
 import { lastReading, withoutRace } from '../data/model';
 import { clock, duration, num, pace } from '../lib/format';
 import { thin } from '../data/streams';
-import { TRACE, atLeast, heightAxis, timeTicks } from '../lib/scales';
+import { TRACE, heightAxis, timeTicks } from '../lib/scales';
 import { AMBER, COURSE, LIME, RACE } from '../theme';
-import { Dots, Legend, LineChart } from '../ui/charts';
+import { Legend, LineChart } from '../ui/charts';
+import { Choice } from '../ui/Choice';
 import { Big, Card, SessionRow, Stats } from '../ui/parts';
+import { RacePower, raceBars } from '../ui/RacePower';
 import { Stream } from '../ui/Stream';
 import { Grid, None, Title, planKey, type PageProps } from './common';
 
@@ -16,8 +19,8 @@ export function Racing({ m, open, active }: PageProps & { active: boolean }) {
   const check = raceCheck(m);
   const silent = lastReading(m, 'rhr')?.age ?? 0;
   const last = races[0];
-  const bike = races.filter((r) => r.sport === 'ride' && r.watts !== null);
-  const first = -Math.max(30, ...bike.map((r) => daysBetween(r.day, m.today)));
+  const bars = raceBars(m);
+  const [shown, setShown] = useState(26);
   const detail = useDetail(last?.id ?? null);
   const s = detail.status === 'ready' ? detail.detail.streams : undefined;
   const line = s?.watts?.length ? s.watts : s?.heartrate;
@@ -29,8 +32,8 @@ export function Racing({ m, open, active }: PageProps & { active: boolean }) {
     <>
       <Title kicker={`Racing${races.length ? `, since ${shortDay(races.at(-1)!.day, m.today)}` : ''}`} line={raceLine(m)} />
       <Grid>
-        <Card span={8} title="Every bike race: average power" note="Watts"><Dots label="Race power by date" height={330} x={[first, 0]} y={atLeast(bike.map((r) => r.watts), 150, 300, 50)} ticks={monthTicks(m.today, -first, innerWidth > 700 ? 1 : 3)} onOpen={(id) => open('session', id)}
-          dots={bike.map((r) => ({ id: r.id, x: -daysBetween(r.day, m.today), y: r.watts!, color: RACE, big: true, title: withoutRace(r.name), text: `${shortDay(r.day, m.today)}, ${Math.round(r.watts!)} W` }))} /></Card>
+        <Card span={8} title="Power in each race, watts" note={<Choice label="Races shown" value={shown} set={setShown} options={[[12, '12 races'], [26, '26'], [999, 'Year']]} />}>
+          {bars.length ? <><RacePower bars={bars.slice(-shown)} height={330} onOpen={(id) => open('session', id)} add={(window as { __add?: boolean }).__add} /><p className="foot">The top of each colour is your best for that length in the race.</p></> : <None>No race power yet.</None>}</Card>
         <Card span={4} title="Coming up" className="scroll">
           {coming.length ? coming.slice(0, 8).map((p, i) => { const d = daysBetween(m.today, p.day); return (
             <button key={planKey(p)} className="coming" onClick={() => open('plan', planKey(p))}>

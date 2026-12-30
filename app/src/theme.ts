@@ -3,6 +3,7 @@ import type { Sport } from './data/model';
 export const LIME = '#c8f169';
 export const RACE = '#ff8d6b';
 export const AMBER = '#ffb27a';
+export const COURSE = '#8fa3cf';
 export const SLEEP = '#5b8def';
 /** Above and below zero. */
 export const UP = '#6fdc8c';

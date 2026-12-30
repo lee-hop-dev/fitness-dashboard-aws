@@ -1,5 +1,11 @@
 # V2 Dashboard Changelog
 
+## 30 December 2026: course profile on the last race
+
+- **New:** the last race chart shows the course height along the bottom, behind the power line. Height reads on the right-hand scale. Moving along the chart gives the time, the power and the height together.
+- **Data:** the height already saved in the race's stream file. A race without it shows power alone.
+- **Checked:** 1440 and 390 px with the race of 30 December, and again with the height removed. No cost change.
+
 ## 30 December 2026: one chart for HRV, resting heart rate and sleep
 
 - **New:** the Body page has one chart with sleep as blue bars and HRV and resting heart rate as lines. Sleep reads on the right-hand scale, in hours. The two scales share the same lines across.

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState, type CSSProperties } from 'react';
-import { curveIndex, type Model, type Session } from '../data/model';
+import { curveIndex, curveOf, type Model, type Session } from '../data/model';
 import { peers } from '../data/bests';
 import { bestEfforts, bestTimes, thin } from '../data/streams';
 import type { Lap, RawDetail, Segment } from '../data/types';
@@ -79,9 +79,9 @@ function Best({ d, s, m }: { d: RawDetail; s: Session; m: Model }) {
   }, [d, run]);
   if (mine.length < 3 || !(run || s.sport === 'ride')) return null;
   const curves = run ? m.pace : m.power;
-  const refOf = (curve = curves.find((c) => !c.allTime)) => mine.map((p) => { const i = curveIndex(curve, p.x); return i < 0 ? null : run ? curve!.y[i]! / (p.x / 1000) : curve!.y[i]!; });
+  const refOf = (curve = curveOf(curves, '90d')) => mine.map((p) => { const i = curveIndex(curve, p.x); return i < 0 ? null : run ? curve!.y[i]! / (p.x / 1000) : curve!.y[i]!; });
   const ref = refOf();
-  const ever = curves.some((c) => c.allTime) ? refOf(curves.find((c) => c.allTime)) : [];
+  const ever = curveOf(curves, 'all') ? refOf(curveOf(curves, 'all')) : [];
   const lo = Math.log(mine[0]!.x);
   const hi = Math.log(mine.at(-1)!.x);
   const xs = mine.map((p) => (Math.log(p.x) - lo) / (hi - lo));

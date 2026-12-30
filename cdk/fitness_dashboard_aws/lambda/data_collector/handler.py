@@ -280,7 +280,9 @@ def sync_curve(api_key: str, endpoint: str, sport_type: str, curve_key: str) -> 
     data = intervals_get(
         f"athlete/{ATHLETE_ID}/{endpoint}",
         api_key,
-        params={"type": sport_type, "curves": ["90d", "all"]},
+        # The app tells these apart by id. Older pages read them by position, so
+        # new ones go on the end.
+        params={"type": sport_type, "curves": ["90d", "all", "1y"]},
     )
 
     if not data:

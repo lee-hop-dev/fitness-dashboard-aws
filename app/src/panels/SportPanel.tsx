@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SPORT_NAME, curveAt, lastDay, recent, total, weekly, type Curve, type Model, type Session, type Sport } from '../data/model';
+import { SPORT_NAME, curveAt, curveOf, lastDay, recent, total, weekly, type Curve, type Model, type Session, type Sport } from '../data/model';
 import { against } from '../data/bests';
 import { shortDay } from '../lib/dates';
 import { clock, duration, effort, num, pace, signed, split500 } from '../lib/format';
@@ -17,8 +17,8 @@ const RUN_X = [400, 800, 1000, 1609, 3000, 5000, 10000, 15000, 21097, 42195];
 const far = (m: number) => (m < 1000 ? `${m} m` : m === 1609 ? '1 mile' : m === 21097 ? 'Half marathon' : m === 42195 ? 'Marathon' : `${m / 1000} km`);
 
 function CurveChart({ curves, run }: { curves: Curve[]; run: boolean }) {
-  const ever = curves.find((c) => c.allTime);
-  const now = curves.find((c) => !c.allTime);
+  const ever = curveOf(curves, 'all');
+  const now = curveOf(curves, '90d');
   const base = ever ?? now;
   if (!base) return <p className="quiet">No best efforts yet.</p>;
   const keep = base.x.map((x, i) => ({ x, i })).filter(({ x }) => x >= (run ? 200 : 1) && x <= (run ? 42300 : 14400));
@@ -78,7 +78,7 @@ export function SportPanel({ id, m, open }: { id: string; m: Model; open: Open }
   const r = recent(m, sport, 90);
   const now = lastDay(m);
   const curves = run ? m.pace : m.power;
-  const ninety = curves.find((c) => !c.allTime);
+  const ninety = curveOf(curves, '90d');
   const powered = r.filter((s) => s.watts !== null);
   const per = (v: number) => (r.length ? v / r.length : 0);
   const km = total(r, 'km');

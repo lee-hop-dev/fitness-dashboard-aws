@@ -1,10 +1,11 @@
-import { curveIndex, type Curve, type Model, type Origin, type Session } from './model';
+import { curveIndex, curveOf, type Curve, type Model, type Origin, type Session } from './model';
 
-export interface Best { x: number; now: number | null; nowFrom: Origin | null; best: number; bestFrom: Origin | null; share: number | null }
+export interface Best { x: number; now: number | null; nowFrom: Origin | null; year: number | null; yearFrom: Origin | null; yearShare: number | null; best: number; bestFrom: Origin | null; share: number | null }
 
 /**
- * The last 90 days against the best ever, effort by effort. `share` is how much
- * of the best is there now: power now over best power, or best time over time now.
+ * The last 90 days and the last 12 months against the best ever, effort by effort.
+ * `share` is how much of the best ever is there now: power now over best power, or
+ * best time over time now. `yearShare` is the same for the 12 months.
  */
 export function against(m: Model, sport: 'ride' | 'run', at: number[]): Best[] {
   const curves = sport === 'run' ? m.pace : m.power;
@@ -13,10 +14,12 @@ export function against(m: Model, sport: 'ride' | 'run', at: number[]): Best[] {
     return i < 0 ? null : { v: c!.y[i]!, from: c!.from[i] ?? null };
   };
   return at.flatMap((x) => {
-    const best = find(curves.find((c) => c.allTime), x);
-    const now = find(curves.find((c) => !c.allTime), x);
+    const best = find(curveOf(curves, 'all'), x);
+    const now = find(curveOf(curves, '90d'), x);
+    const year = find(curveOf(curves, '1y'), x);
     if (!best) return [];
-    return [{ x, now: now?.v ?? null, nowFrom: now?.from ?? null, best: best.v, bestFrom: best.from, share: now ? (sport === 'run' ? best.v / now.v : now.v / best.v) : null }];
+    const of = (e: ReturnType<typeof find>) => (e ? (sport === 'run' ? best.v / e.v : e.v / best.v) : null);
+    return [{ x, now: now?.v ?? null, nowFrom: now?.from ?? null, year: year?.v ?? null, yearFrom: year?.from ?? null, yearShare: of(year), best: best.v, bestFrom: best.from, share: of(now) }];
   });
 }
 

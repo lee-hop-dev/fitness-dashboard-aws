@@ -1,5 +1,12 @@
 # V2 Dashboard Changelog
 
+## 30 December 2026: ramp rate under the fitness chart
+
+- **New:** a stepped strip under the fitness chart shows ramp rate, green when fitness is rising and blue when it is falling, with the latest figure beside it.
+- **Data:** Intervals.icu's own `rampRate`, which the collector already saved. Nothing is recalculated.
+- **How it reads:** it follows the 6 week, 3 month and 6 month buttons and shares its cursor with the chart above. A day with no reading is a gap.
+- **Checked:** 1440 and 390 px with real data, and day by day against the source file. No cost change.
+
 ## 30 December 2026: calendar shows the latest week first
 
 - **Wrong:** the training calendar ran oldest to newest, so the current week was the bottom row.

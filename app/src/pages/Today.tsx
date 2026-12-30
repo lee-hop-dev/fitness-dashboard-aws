@@ -1,9 +1,10 @@
+import type { CSSProperties } from 'react';
 import { coachNote, morningCall, overruled, type Level, type Verdict } from '../data/coach';
-import { formWord, inDays, todayLine } from '../data/insights';
+import { formWord, inDays, planText, todayLine } from '../data/insights';
 import { lastDay, lastReading, nextRace, type Planned } from '../data/model';
 import { addDays, daysBetween, longDay, shortDay, weekday } from '../lib/dates';
 import { duration, num, plural, signed } from '../lib/format';
-import { AMBER, LIME, RACE } from '../theme';
+import { AMBER, LIME, RACE, SPORT_COLOR } from '../theme';
 import { Bars } from '../ui/charts';
 import { Big, Card, SessionRow, Stats } from '../ui/parts';
 import { Grid, None, Title, planKey, type PageProps } from './common';
@@ -42,6 +43,29 @@ function Coach({ m, open }: PageProps) {
   );
 }
 
+interface Ahead { day: string; plans: Planned[]; done: boolean }
+/** Every session in the week, written out: what the bars above only show on hover. */
+function Ahead({ week, today, open }: { week: Ahead[]; today: string; open: PageProps['open'] }) {
+  const free = week.filter((d) => !d.plans.length && !d.done).map((d) => (d.day === today ? 'today' : weekday(d.day)));
+  const sessions = week.flatMap((d) => d.plans.map((p) => ({ p, done: d.done })));
+  return (
+    <div className="ahead">
+      {sessions.length > 0 && <ul>{sessions.map(({ p, done }) => { const note = planText(p.notes); return (
+        <li key={planKey(p)}>
+          <div className="ahead-day"><b>{p.day === today ? 'Today' : weekday(p.day).slice(0, 3)}</b><span>{shortDay(p.day)}</span></div>
+          <div className="ahead-what">
+            <div className="ahead-name"><button onClick={() => open('plan', planKey(p))}><i style={{ background: p.race ? RACE : SPORT_COLOR[p.sport] }} />{p.title}</button>
+            {p.race && <mark className="tag">Race</mark>}{done && p.day === today && <mark className="tag">Session done</mark>}</div>
+            {note.text && <p>{note.text}</p>}
+            {note.steps.length > 0 && <p className="ahead-steps">{note.steps.map((x, i) => <span key={i}>{x}</span>)}</p>}
+          </div>
+          <div className="ahead-load">{p.load !== null ? <b>{num(p.load)}<small> TSS</small></b> : <small>{p.rest ? 'Rest' : 'No TSS set'}</small>}{size(p) && <span>{size(p)}</span>}</div>
+        </li>); })}</ul>}
+      {free.length > 0 && <p className="foot">{sessions.length ? `Nothing planned ${new Intl.ListFormat('en-GB').format(free)}.` : 'Nothing planned in the next seven days.'}</p>}
+    </div>
+  );
+}
+
 export function Today({ m, open }: PageProps) {
   const now = lastDay(m);
   const race = nextRace(m);
@@ -61,14 +85,16 @@ export function Today({ m, open }: PageProps) {
     <>
       <Coach m={m} open={open} />
       <Grid>
-        <Card span={7} title="Next seven days" note={planned ? `${num(planned)} TSS planned` : undefined}>
+        <Card span={7} className="last" title="Next seven days" note={planned ? `${num(planned)} TSS planned` : undefined}>
           <Bars height={110} color="rgba(255,255,255,.5)" label="Planned load for the next seven days" bars={week.map((d) => ({
             value: d.load, top: d.load ? num(d.load) : '', color: d.plans.some((p) => p.race) ? LIME : undefined,
             title: `${weekday(d.day)} ${longDay(d.day)}: ${d.plans.map((p) => `${p.title}${p.load ? `, ${Math.round(p.load)} TSS` : ''}`).join(' and ') || 'nothing planned'}${d.done ? '. Session done' : ''}`,
             label: <><b>{weekday(d.day).slice(0, 3)}{d.done ? ' \u2713' : ''}</b><small>{d.plans[0] ? size(d.plans[0]) || d.plans[0].title : 'Free'}</small></>,
             onClick: d.plans[0] ? () => open('plan', planKey(d.plans[0]!)) : undefined,
           }))} />
+        <Ahead week={week} today={m.today} open={open} />
         </Card>
+        <div className="stack" style={{ '--span': 5 } as CSSProperties}>
         <Card span={5} title="Next races">
           {races.length ? races.map((p) => <button key={planKey(p)} className="session" onClick={() => open('plan', planKey(p))}><i style={{ background: RACE }} /><span className="session-name">{p.title}</span><span className="session-day">{shortDay(p.day, m.today)}</span><b>{p.day === m.today ? 'Today' : plural(daysBetween(m.today, p.day), 'day')}</b></button>) : <None>No race in your calendar.</None>}
         </Card>
@@ -79,9 +105,10 @@ export function Today({ m, open }: PageProps) {
             {seen ? <Stats cols={3} items={[hrv && [`${Math.round(hrv.value)} ms`, 'HRV'], sleep && [duration(sleep.value * 3600), 'Sleep'], rhr && [`${Math.round(rhr.value)}`, 'Resting HR']]} /> : <None>Nothing received yet.</None>}
           </div>
         </Card>
-        <Card span={7} title="Latest sessions" onMore={() => open('sessions')} more="All sessions">
+        <Card span={5} title="Latest sessions" onMore={() => open('sessions')} more="All sessions">
           {m.sessions.length ? m.sessions.slice(0, 5).map((s) => <SessionRow key={s.id} s={s} today={m.today} open={(id) => open('session', id)} />) : <None>No sessions yet.</None>}
         </Card>
+        </div>
       </Grid>
       {race && <p className="sr">{race.title} is {inDays(race.day, m.today)}.</p>}
     </>

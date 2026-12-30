@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type TouchEvent } from 'react';
 import { isoDate } from './lib/dates';
+import { showSky } from './lib/sky';
 import { Locked, loadModel } from './data/load';
 import type { Model } from './data/model';
 import { Architecture } from './panels/Architecture';
@@ -23,7 +24,7 @@ export function App() {
   const [model, setModel] = useState<Model | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const load = useCallback(() => loadModel().then((m) => {
-    setModel(m); setProblem(null);
+    setModel(m); setProblem(null); showSky(m.today);
     if (location.search) history.replaceState(history.state, '', location.pathname + location.hash);
   }, (e: unknown) => {
     // The login has run out. Reloading brings back the PIN screen. One try only,

@@ -44,7 +44,7 @@ export function App() {
   if (model) return <Shell m={model} />;
   return (
     <div className="boot"><div className="sky" /><div>{problem
-      ? <><h1>Your data didn’t load.</h1><p>{problem} Check your connection, then try again.</p><button className="pill" onClick={() => { setProblem(null); void load(); }}>Try again</button> <a className="pill" href="classic/index.html">Previous site</a></>
+      ? <><h1>Your data didn’t load.</h1><p>{problem} Check your connection, then try again.</p><button className="pill" onClick={() => { setProblem(null); void load(); }}>Try again</button></>
       : <><span className="pulse" /><p role="status">Gathering your stars</p></>}</div></div>
   );
 }

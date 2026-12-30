@@ -26,7 +26,6 @@ Browser -> CloudFront + PIN check -> S3: the app and data/*.json
 | --- | --- |
 | `app/` | The site: React, TypeScript, Vite |
 | `cdk/` | AWS infrastructure and Lambda code: CDK, Python |
-| `docs/` | The previous pages, served at `/classic/` as a fallback |
 | `scripts/` | Build, deploy and live check |
 | `tests/` | Python tests |
 
@@ -45,8 +44,8 @@ There is no sample data. Without a copy of the live `data/` folder the app shows
 
 Work on a branch and open a pull request. Checks run the tests, build the site and synthesise the infrastructure. Merging to `main` deploys, then tests the live site.
 
-To roll back: Actions, Deploy frontend, Run workflow, choose `classic`.
+To roll back: Actions, Deploy frontend, Run workflow, and enter the commit of `main` to go back to.
 
 `CLAUDE.md` has the working rules and `CHANGELOG.md` the history. The `PHASE*`, `*_PLAN` and similar files in this folder are records of the original build and are out of date.
 
-Sky photo by Benjamin Voros on Unsplash. Maps by OpenStreetMap contributors.
+Sky photos from Unsplash, credited in `app/src/lib/sky.ts`. Maps by OpenStreetMap contributors.

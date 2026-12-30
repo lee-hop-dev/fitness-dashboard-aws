@@ -14,12 +14,8 @@ SITE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/_site"
 #    their content, so browsers can keep them for a year.
 [ -d "$SITE/app" ] && aws s3 sync "$SITE/app/" "$BUCKET/app/" --no-progress \
   --cache-control "public, max-age=31536000, immutable"
-aws s3 sync "$SITE/" "$BUCKET/" --no-progress --exclude "*" \
-  --include "*assets/js/*.js" --include "*assets/css/*.css" \
-  --cache-control "public, max-age=31536000"
 aws s3 sync "$SITE/" "$BUCKET/" --no-progress \
   --exclude "*.html" --exclude "app/*" --exclude "data/*" \
-  --exclude "*assets/js/*.js" --exclude "*assets/css/*.css" \
   --cache-control "public, max-age=300"
 
 # 2. The pages, never cached

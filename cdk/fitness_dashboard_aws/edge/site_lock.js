@@ -32,10 +32,13 @@ async function handler(event) {
       key = '';
     }
     if (key && crypto.createHmac('sha256', key).update(parts[0]).digest('hex') === parts[1]) {
-      // The previous site lives under /classic and asks for data/ beside it.
-      // Send those requests to the one live copy.
-      if (request.uri.startsWith('/classic/data/')) {
-        request.uri = request.uri.slice('/classic'.length);
+      // The first site was kept under /classic for a while. Without this, an old
+      // bookmark gets the app at the wrong depth, where it cannot find its data.
+      if (request.uri === '/classic' || request.uri.startsWith('/classic/')) {
+        const page = /^\/classic\/([a-z-]+\.html)$/.exec(request.uri);
+        const id = request.querystring.id ? request.querystring.id.value : '';
+        const to = page ? `/${page[1]}${/^i?[0-9]+$/.test(id) ? `?id=${id}` : ''}` : '/';
+        return { statusCode: 302, statusDescription: 'Found', headers: { location: { value: to }, 'cache-control': { value: 'no-store' } } };
       }
       if (isSync) request.uri = '/sync.html';
       return request;

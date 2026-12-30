@@ -80,6 +80,8 @@ jobs:
           done
           [ "$code" = 200 ] || { echo "::error::A valid login got $code from the site"; exit 1; }
           echo "Lock opens with a valid login"
+          to=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "Cookie: $cookie" "$site/classic/index.html")
+          [ "$to" = "302 $site/index.html" ] || { echo "::error::An old /classic address answered $to"; exit 1; }
           # The sync page: shut without a login, at the edge and at the API's own
           # address. An empty PIN with a login gets as far as "Enter 6 digits",
           # which proves the way through without starting a sync or using a try.

@@ -83,7 +83,7 @@ export function SportPanel({ id, m, open }: { id: string; m: Model; open: Open }
   const per = (v: number) => (r.length ? v / r.length : 0);
   const km = total(r, 'km');
   const secs = total(r, 'secs');
-  const label = (x: number) => (run ? far(x) : effort(x));
+  const label = (x: number) => (run ? far(x).replace(' marathon', '') : effort(x));
   const best = against(m, sport as 'ride' | 'run', run ? RUN_X : RIDE_X);
   return (
     <article className="detail">

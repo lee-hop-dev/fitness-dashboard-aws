@@ -29,6 +29,8 @@ export interface RawDashboard {
   weekly_tss?: { weekly_tss?: { week: string; total: number; sports?: Record<string, number> }[] };
   ytd?: { ytd?: Record<string, { count?: N; tss?: N; moving_time_s?: N; distance_m?: N; elevation_m?: N }>; year?: string };
   athlete?: { athlete_id?: string; profile?: { sportSettings?: RawSportSettings[] } };
+  /** Best power in each ride at a few lengths, by session id. */
+  ride_peaks?: { secs?: number[]; watts?: Record<string, (number | null)[]> } | null;
   power_curve?: RawCurveSet;
   pace_curve?: RawCurveSet;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, daysBetween, weekStart } from '../lib/dates';
 import { clock, duration, pace, signed } from '../lib/format';
-import { bodyLine, fitnessLine, raceLine, todayLine, raceCheck } from './insights';
+import { bandsOf, bodyLine, fitnessLine, raceLine, racePeaks, todayLine, raceCheck } from './insights';
 import { atLeast, timeTicks } from '../lib/scales';
 import { against } from './bests';
 import { buildModel, curveAt, lastDay, lastReading, looksLikeRace, monthly, planTitle, toPlanned, toSession, weekly } from './model';
@@ -141,6 +141,28 @@ describe('scales', () => {
 it('compares the nearest length, not the first one close enough', () => {
   const list = [{ label: '90 days', secs: [59, 60, 61], values: [554, 548, 540] }, { label: 'All time', secs: [59, 60, 61], values: [573, 568, 560] }];
   expect(against(make({ power_curve: { list } }), 'ride', [60])[0]).toMatchObject({ now: 548, best: 568 });
+});
+
+describe('power in each race', () => {
+  const race = (id: string, day: string, watts: number | null, type = 'VirtualRide', name = 'Race: Club') => ({ id, type, name, start_date_local: `${day}T18:00:00`, moving_time: 2400, icu_average_watts: watts });
+  const activities = { activities: [race('i3', '2026-06-03', 240), race('i1', '2026-06-01', 230), race('i2', '2026-06-02', 250), race('i4', '2026-06-04', null), race('i5', '2026-06-05', 200, 'VirtualRide', 'Easy spin'), race('i6', '2026-06-06', 300, 'Run')] };
+  // The lengths come in whatever order the file has them
+  const ride_peaks = { secs: [5, 60, 300, 1200], watts: { i1: [900, 450, 300, 250], i2: [700, 400, 0], i5: [800, 400, 300, 250] } };
+  it('lists bike races only, oldest first, longest effort first', () => {
+    const list = racePeaks(make({ activities, ride_peaks }));
+    expect(list.map((r) => r.race.id)).toEqual(['i1', 'i2', 'i3']);
+    expect(list[0]!.tops).toEqual([230, 250, 300, 450, 900]);
+  });
+  it('leaves out a length the race was too short for, and keeps a race with only an average', () => {
+    const [, short, bare] = racePeaks(make({ activities, ride_peaks }));
+    expect(short!.tops).toEqual([250, null, null, 400, 700]);
+    expect(bare!.tops).toEqual([240, null, null, null, null]);
+    expect(racePeaks(make({ activities, ride_peaks: null })).every((r) => r.tops[0] !== null && r.tops[4] === null)).toBe(true);
+  });
+  it('ends each band at its real figure, never at a sum', () => {
+    expect(bandsOf([230, 250, 300, 450, 900])).toEqual([[0, 230], [230, 250], [250, 300], [300, 450], [450, 900]]);
+    expect(bandsOf([250, null, null, 400, 700])).toEqual([[0, 250], [250, 250], [250, 250], [250, 400], [400, 700]]);
+  });
 });
 
 it('checks the next run race against recent running', () => {

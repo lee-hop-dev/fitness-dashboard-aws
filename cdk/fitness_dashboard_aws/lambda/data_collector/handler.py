@@ -329,6 +329,40 @@ def sync_all_curves(api_key: str) -> dict:
     return results
 
 
+# Sprint, 1, 5 and 20 minutes
+PEAK_SECS = [5, 60, 300, 1200]
+
+
+def sync_ride_peaks(api_key: str, days: int = 400) -> int:
+    """
+    Best power inside each ride at a few lengths, for the race chart.
+
+    One call covers every ride. Intervals.icu works the figures out. A ride too
+    short for a length has nothing to give for it, which stays missing.
+    """
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    data = intervals_get(
+        f"athlete/{ATHLETE_ID}/activity-power-curves",
+        api_key,
+        params={"oldest": _dash_days_ago(days), "newest": today, "type": "Ride",
+                "secs": ",".join(map(str, PEAK_SECS))},
+    )
+    rides = {str(c["id"]): c.get("watts") or [] for c in data.get("curves") or [] if c.get("id")}
+    if not rides:
+        logger.warning("No ride peaks returned")
+        return 0
+    # Kept like the curves, so a day when the call fails still has the last good set
+    dynamodb.Table(CURVES_TABLE).put_item(Item={
+        "athlete_id": ATHLETE_ID,
+        "curve_type_date": f"ride-peaks#{today}",
+        "fetched_date": today,
+        "secs": data.get("secs") or PEAK_SECS,
+        "watts": float_to_decimal(rides),
+    })
+    logger.info(f"Synced peaks for {len(rides)} rides")
+    return len(rides)
+
+
 def get_running_pbs(api_key: str) -> dict:
     """
     Read all-time running PBs directly from Intervals.icu pace-curves endpoint
@@ -1286,7 +1320,7 @@ def write_dashboard_json() -> dict:
 
     # /power-curve, /pace-curve, /hr-curve — latest item of each type,
     # raw item as the payload (the API's ok(items[0]) makes the body the item)
-    def latest_curve(curve_type: str):
+    def latest_curve(curve_type: str, required: bool = True):
         resp = curves_table.query(
             KeyConditionExpression=(
                 Key("athlete_id").eq(ATHLETE_ID) &
@@ -1297,8 +1331,12 @@ def write_dashboard_json() -> dict:
         )
         items = resp.get("Items", [])
         if not items:
+            if not required:
+                return None
             raise RuntimeError(f"No {curve_type} curve data found")
         return items[0]
+
+    peaks = latest_curve("ride-peaks", required=False)
 
     payload = {
         "generated_at": now.isoformat(),
@@ -1310,6 +1348,7 @@ def write_dashboard_json() -> dict:
         "power_curve": latest_curve("power"),
         "pace_curve": latest_curve("pace"),
         "hr_curve": latest_curve("hr"),
+        "ride_peaks": {"secs": peaks["secs"], "watts": peaks["watts"]} if peaks else None,
     }
 
     body = json.dumps(payload, cls=_DashboardDecimalEncoder)
@@ -1389,6 +1428,12 @@ def handler(event, context):
     except Exception as e:
         logger.error(f"Curves sync failed: {e}")
         results["curves_error"] = str(e)
+
+    try:
+        results["ride_peaks"] = sync_ride_peaks(api_key)
+    except Exception as e:
+        logger.error(f"Ride peaks sync failed: {e}")
+        results["ride_peaks_error"] = str(e)
 
     try:
         sync_athlete(api_key)

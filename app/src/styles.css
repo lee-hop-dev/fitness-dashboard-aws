@@ -192,6 +192,18 @@ button.bar-cell:hover .bar { filter: brightness(1.25); }
 .sub small b { font-size: 16px; font-weight: 700; }
 .sub small, .detail h3 small { font-size: 14px; font-weight: 400; color: var(--soft); }
 
+/* Power in each race */
+.stacks { position: absolute; inset: 0; display: flex; gap: clamp(2px, .4vw, 6px); }
+.stacks button { position: relative; flex: 1 1 0; min-width: 0; border-radius: 5px; }
+/* The dividing line is drawn inside each band, so it never adds to the height */
+.stacks button i { position: absolute; left: 0; right: 0; border-top: 1px solid var(--night); }
+.stacks button i:last-child { border-top: 0; border-radius: 4px 4px 0 0; }
+.stacks button.hot { filter: brightness(1.18); }
+.race-bars:hover .stacks button:not(.hot) { opacity: .6; }
+.race-bars .readout { width: 218px; white-space: normal; }
+.stacks.names { position: static; margin-top: 6px; font-size: 14px; color: var(--soft); }
+.stacks.names span { flex: 1 1 0; min-width: 0; width: 0; white-space: nowrap; overflow: visible; }
+
 /* Now against best ever */
 .gap { margin-top: 8px; }
 .gap-row { display: grid; grid-template-columns: 62px 66px minmax(0, 1fr) 82px; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid var(--line); }

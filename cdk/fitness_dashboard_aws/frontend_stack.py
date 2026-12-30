@@ -128,7 +128,25 @@ class FrontendStack(Stack):
                     # Without cookie forwarding CloudFront strips Set-Cookie from
                     # the reply, so a correct PIN would never unlock the site
                     origin_request_policy=cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
-                )
+                ),
+                # Starts a sync. The edge turns away anyone without a login, and the
+                # function behind it checks the login again, then the sync PIN.
+                "/sync/run": cloudfront.BehaviorOptions(
+                    origin=origins.HttpOrigin(
+                        "j2zxz92vd4.execute-api.eu-west-2.amazonaws.com",
+                        origin_path="/prod",
+                    ),
+                    viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
+                    allowed_methods=cloudfront.AllowedMethods.ALLOW_ALL,
+                    cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
+                    origin_request_policy=cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+                    function_associations=[
+                        cloudfront.FunctionAssociation(
+                            function=lock_fn,
+                            event_type=cloudfront.FunctionEventType.VIEWER_REQUEST,
+                        )
+                    ],
+                ),
             },
             # Use all global edge locations (free tier covers 50 GB/mo transfer)
             price_class=cloudfront.PriceClass.PRICE_CLASS_ALL,

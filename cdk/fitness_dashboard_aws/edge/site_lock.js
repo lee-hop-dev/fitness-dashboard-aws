@@ -21,6 +21,8 @@ async function handler(event) {
   const request = event.request;
   const cookie = request.cookies.tos ? request.cookies.tos.value : '';
   const parts = cookie.split('.');
+  // Nothing links to this page. It needs the login like any other.
+  const isSync = request.uri === '/sync' || request.uri === '/sync/';
 
   if (parts.length === 2 && Number(parts[0]) > Date.now() / 1000) {
     let key = '';
@@ -35,11 +37,12 @@ async function handler(event) {
       if (request.uri.startsWith('/classic/data/')) {
         request.uri = request.uri.slice('/classic'.length);
       }
+      if (isSync) request.uri = '/sync.html';
       return request;
     }
   }
 
-  const isPage = request.uri.endsWith('/') || request.uri.endsWith('.html');
+  const isPage = isSync || request.uri.endsWith('/') || request.uri.endsWith('.html');
   return {
     statusCode: 401,
     statusDescription: 'Unauthorized',

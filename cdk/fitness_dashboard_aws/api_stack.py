@@ -256,6 +256,60 @@ class ApiStack(Stack):
             "POST", apigw.LambdaIntegration(unlock_fn)
         )
 
+        COLLECTOR_NAME = "fitness-dashboard-data-collector"
+
+        # ── Sync page ─────────────────────────────────────────────────────────
+        # POST /sync/run starts the collector. The function itself checks the
+        # site login and a separate 6-digit PIN, because this API can be called
+        # directly. It can start the collector and nothing else. The PIN
+        # parameter is created outside CDK, like the site PIN.
+        sync_fn = lambda_.Function(
+            self,
+            "SyncFunction",
+            function_name="fitness-dashboard-sync",
+            runtime=lambda_.Runtime.PYTHON_3_13,
+            handler="sync.handler",
+            code=lambda_.Code.from_asset("fitness_dashboard_aws/lambda/unlock"),
+            timeout=Duration.seconds(10),
+            memory_size=256,
+            description="Starts a sync from the /sync page, behind the login and a second PIN",
+            environment={
+                "LOCK_TABLE": dynamo_stack.wellness_table.table_name,
+                "LOCK_NAME": "sync-lock",
+                "PIN_PARAMETER": "/training-os/sync-pin",
+                "KEY_PARAMETER": "/training-os/session-key",
+                "COLLECTOR_FUNCTION": COLLECTOR_NAME,
+            },
+            log_retention=logs.RetentionDays.THREE_MONTHS,
+        )
+        sync_fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ssm:GetParameters"],
+                resources=[
+                    "arn:aws:ssm:eu-west-2:656370357696:parameter/training-os/sync-pin",
+                    "arn:aws:ssm:eu-west-2:656370357696:parameter/training-os/session-key",
+                ],
+            )
+        )
+        sync_fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"],
+                resources=[dynamo_stack.wellness_table.table_arn],
+                conditions={
+                    "ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["sync-lock"]}
+                },
+            )
+        )
+        sync_fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["lambda:InvokeFunction"],
+                resources=[f"arn:aws:lambda:eu-west-2:656370357696:function:{COLLECTOR_NAME}"],
+            )
+        )
+        self.api.root.add_resource("sync").add_resource("run").add_method(
+            "POST", apigw.LambdaIntegration(sync_fn)
+        )
+
         # ── Phase 7 routes ────────────────────────────────────────────────────
         strava = self.api.root.add_resource("strava")
         strava_token = strava.add_resource("token")
@@ -263,12 +317,10 @@ class ApiStack(Stack):
         strava_refresh = strava.add_resource("refresh")
         strava_refresh.add_method("POST", strava_integration)
 
-        COLLECTOR_NAME = "fitness-dashboard-data-collector"
-
         # ── Ops: Sync Widget Lambda + CloudWatch Dashboard ────────────────────
         # CloudWatch custom widget showing the last sync time, with a link to the
-        # collector in the Lambda console for a manual run. There is deliberately
-        # no public route that starts a sync.
+        # collector in the Lambda console for a manual run. The /sync page does the
+        # same behind two PINs. There is deliberately no open route that starts one.
 
         sync_widget_role = iam.Role(
             self,

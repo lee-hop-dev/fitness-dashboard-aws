@@ -33,6 +33,8 @@ Serverless fitness dashboard. The site is a React app in `app/`, served by Cloud
 - `data/` in S3 belongs to the Lambda. No deploy step may write to it or delete from it.
 
 ## Infrastructure
+- `/sync` runs a sync. Nothing may link to it. `POST /sync/run` checks the site login, a separate 6-digit PIN and a ten minute gap in `lambda/unlock/sync.py`. The PIN is the SecureString `/training-os/sync-pin`, set by hand. Never add an open route that starts the collector: strangers found the last one.
+- `lambda/unlock/` holds both PIN functions. They share the wrong-try rules and keep separate counts.
 - A merge that touches `cdk/` deploys the monitoring, shutdown, budget, API and frontend stacks. The other stacks are run by hand from the Actions tab.
 - The next full collector deploy needs a check for drift first.
 - `segments.json` being nearly empty is expected.

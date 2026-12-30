@@ -75,7 +75,20 @@ jobs:
           echo "::add-mask::$cookie"
           for try in 1 2 3 4 5 6; do
             code=$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookie" "$site/index.html")
-            [ "$code" = 200 ] && { echo "Lock opens with a valid login"; exit 0; }
+            [ "$code" = 200 ] && break
             sleep 10
           done
-          echo "::error::A valid login got $code from the site"; exit 1
+          [ "$code" = 200 ] || { echo "::error::A valid login got $code from the site"; exit 1; }
+          echo "Lock opens with a valid login"
+          # The sync page: shut without a login, at the edge and at the API's own
+          # address. An empty PIN with a login gets as far as "Enter 6 digits",
+          # which proves the way through without starting a sync or using a try.
+          api=https://j2zxz92vd4.execute-api.eu-west-2.amazonaws.com/prod
+          ask() { curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{"pin":""}' "$@"; }
+          for address in "$site/sync/run" "$api/sync/run"; do
+            code=$(ask "$address")
+            [ "$code" = 401 ] || { echo "::error::$address answered $code without a login. Expected 401."; exit 1; }
+          done
+          code=$(ask -H "Cookie: $cookie" "$site/sync/run")
+          [ "$code" = 400 ] || { echo "::error::The sync page answered $code with a login. Expected 400."; exit 1; }
+          echo "Sync page is shut without a login and reachable with one"

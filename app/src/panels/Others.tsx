@@ -56,7 +56,7 @@ export function About({ m, more }: { m: Model; more: () => void }) {
         ['Last sync', when ? `${when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}, ${when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'Unknown'],
         ['Sessions', num(m.sessions.length)], ['Days of fitness history', num(m.days.length)], ['Planned sessions and races', num(m.plan.length)], ['Version', __COMMIT__],
       ]} />
-      <section><h3>How it works</h3><p>A scheduled job on AWS collects the data each morning and stores it as files. This page reads those files. Nothing runs between syncs, which keeps it close to free.</p>
+      <section><h3>How it works</h3><p>A scheduled job on AWS collects the data each morning and stores it as files. This page reads those files. Nothing else runs in between, which keeps it close to free.</p>
         <button className="more" onClick={more}>See the full architecture<Icon name="right" size={16} /></button></section>
       <section><h3>Credits</h3><p>Today’s photo is by {skyFor(m.today).by}. The background changes every second day, with photos from Unsplash by {SKIES.map((x) => x.by).join(', ')}. Maps from OpenStreetMap contributors. Type is Archivo.</p></section>
       <section><h3>Previous site</h3><p>The old pages are kept as a fallback, with a link back here on each one. <a href="classic/index.html">Open the previous site</a></p></section>

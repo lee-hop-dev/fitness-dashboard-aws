@@ -1,6 +1,6 @@
 # Training OS V2
 
-Serverless fitness dashboard. The site is a React app in `app/`, served by CloudFront from S3 behind a PIN. A daily Lambda pulls from Intervals.icu and Strava and writes JSON to `data/` in S3. Infrastructure is AWS CDK (Python) in `cdk/`. The first site was removed on 30 December 2026. Its last copy is in `docs/` at tag `classic-site`.
+Serverless fitness dashboard. The site is a React app in `app/`, served by CloudFront from S3 behind a PIN. A daily Lambda pulls from Intervals.icu and Strava and writes JSON to `data/` in S3. Infrastructure is AWS CDK (Python) in `cdk/`. The first site was removed on 30 December 2026. Its last copy is in `docs/` at commit `3569990`.
 
 ## Rules
 - One task per pull request. Make the smallest change that fixes it.

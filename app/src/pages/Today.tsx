@@ -30,6 +30,7 @@ function Coach({ m, open }: PageProps) {
         {instead && <p className="why"><strong>Last night’s note:</strong> {note.call}</p>}
         {note.why.map((w, i) => <p key={i} className="why">{w}</p>)}
         {note.watch && <p className="why"><strong>Watch:</strong> {note.watch}</p>}
+        {note.forecast && <p className="why"><strong>Forecast:</strong> {note.forecast}</p>}
         {note.written && <p className="by">Written {note.written}</p>}
       </header> : <Title kicker={`${weekday(m.today)} ${longDay(m.today)}`} line={todayLine(m)} />}
       <Card title="This morning’s call" note={<mark className="tag verdict" style={{ background: tone }}>{WORD[call.verdict]}</mark>} onMore={main && !main.rest ? () => open('plan', planKey(main)) : undefined} more="See the full workout">

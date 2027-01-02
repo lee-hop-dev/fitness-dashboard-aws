@@ -1,4 +1,5 @@
 import { addDays, daysBetween, weekStart } from '../lib/dates';
+import { readRaceLines, type RaceCard } from './race';
 import type { RawActivity, RawCurve, RawCurveSet, RawDashboard, RawEvent, RawSegments, Segment } from './types';
 
 export type Sport = 'ride' | 'run' | 'row' | 'gym' | 'other';
@@ -34,6 +35,8 @@ export interface Day {
 export interface Planned {
   id: number; name: string; title: string; day: string; sport: Sport; category: string; race: boolean; priority: 'A' | 'B' | 'C' | null;
   load: number | null; intensity: number | null; secs: number | null; km: number | null; notes: string; rest: boolean;
+  /** What the coach wrote about a race. Null when it wrote nothing, and for anything that is not a race. */
+  card: RaceCard | null;
 }
 export interface Totals { count: number; km: number; hours: number; load: number; climb: number }
 /** Where a best effort came from. */
@@ -98,12 +101,14 @@ export function toPlanned(e: RawEvent): Planned | null {
   if (!/^\d{4}-\d\d-\d\d/.test(start) || HIDDEN.has(category)) return null;
   const name = e.name ?? '';
   const metres = pos(e.distance);
+  const race = category.startsWith('RACE') || (category === 'WORKOUT' && looksLikeRace(name));
+  const text = (e.description ?? '').trim();
+  const { card, rest: notes } = race ? readRaceLines(text) : { card: null, rest: text };
   return {
-    id: e.id ?? 0, name, title: planTitle(name), day: start.slice(0, 10), sport: sportOf(e.type), category,
-    race: category.startsWith('RACE') || (category === 'WORKOUT' && looksLikeRace(name)),
+    id: e.id ?? 0, name, title: planTitle(name), day: start.slice(0, 10), sport: sportOf(e.type), category, race, card,
     priority: (/^RACE_([ABC])$/.exec(category)?.[1] as 'A' | 'B' | 'C' | undefined) ?? null,
     load: pos(e.icu_training_load), intensity: pos(e.icu_intensity), secs: pos(e.moving_time), km: metres === null ? null : metres / 1000,
-    notes: (e.description ?? '').trim(), rest: /^rest( day)?$/i.test(name.trim()),
+    notes, rest: /^rest( day)?$/i.test(name.trim()),
   };
 }
 

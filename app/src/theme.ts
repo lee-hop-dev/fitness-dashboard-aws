@@ -6,6 +6,8 @@ export const AMBER = '#ffb27a';
 export const COURSE = '#8fa3cf';
 /** Longest effort to shortest, cool to hot. */
 export const EFFORT_COLOR = ['#6b83d6', '#58c4dd', '#8ff0c0', '#ffd166', '#ff7a59'];
+/** What a course rewards, in the colour of the effort it is closest to. Climb and Time trial never share a course. */
+export const FACTOR_COLOR: Record<string, string> = { Endurance: '#6b83d6', Climb: '#58c4dd', 'Time trial': '#58c4dd', Pursuit: '#8ff0c0', Punch: '#ffd166', Sprint: '#ff7a59' };
 export const SLEEP = '#5b8def';
 /** Above and below zero. */
 export const UP = '#6fdc8c';

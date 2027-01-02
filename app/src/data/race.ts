@@ -8,9 +8,10 @@
  *   RANKS: Endurance 20, Sprint 4, of 50            his place in the group for each
  *   FORECAST: 8 to 15 of 50, best guess 11, read 9 Mar 21:20
  *   PLAN: one line on how to ride it
+ *   COURSE: Long Loop, Hill Island, hilly
  */
 export interface RaceCard {
-  fit: number | null; rated: boolean | null; plan: string | null;
+  fit: number | null; rated: boolean | null; plan: string | null; course: string | null;
   weights: { name: string; share: number }[];
   ranks: { of: number; places: { name: string; place: number }[] } | null;
   forecast: { from: number; to: number; of: number; best: number; read: string } | null;
@@ -59,6 +60,10 @@ const READ: Record<string, (card: RaceCard, text: string) => boolean> = {
     card.plan = text;
     return true;
   },
+  COURSE: (card, text) => {
+    card.course = text;
+    return true;
+  },
 };
 
 /**
@@ -66,7 +71,7 @@ const READ: Record<string, (card: RaceCard, text: string) => boolean> = {
  * A line that cannot be read stays in `rest`, so a mistake shows instead of vanishing.
  */
 export function readRaceLines(text: string): { card: RaceCard | null; rest: string } {
-  const card: RaceCard = { fit: null, rated: null, plan: null, weights: [], ranks: null, forecast: null };
+  const card: RaceCard = { fit: null, rated: null, plan: null, course: null, weights: [], ranks: null, forecast: null };
   let any = false;
   const rest = text.split('\n').filter((line) => {
     const [, label, value] = /^\s*([A-Z]+):\s*(.+?)\s*$/.exec(line) ?? [];

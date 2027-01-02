@@ -99,6 +99,9 @@ describe('the next race card', () => {
     const when = (start_date_local: string) => next([event('', { start_date_local })])!.when;
     expect(['2030-03-11T18:30:00', '2030-03-14T18:30:00', '2030-03-20T18:30:00', '2030-03-20T00:00:00'].map(when)).toEqual(['Tomorrow, 18:30', 'Thursday, 18:30', '20 March, 18:30', '20 March']);
   });
+  it('takes the earlier of two races on one day', () => {
+    expect(next([event('', { id: 2, name: 'Late Race', start_date_local: `${TODAY}T20:30:00` }), event(LINES)])!.race.title).toBe('Hill Race');
+  });
   it('moves on once today’s race is recorded, but not for an earlier ride', () => {
     const later = event('', { id: 2, name: 'Later Race', start_date_local: '2030-03-12T19:00:00' });
     const ride = (time: string, name = 'Zwift - Race: Hill Race'): RawActivity => ({ id: 'r', type: 'VirtualRide', name, start_date_local: `${TODAY}T${time}:00` });

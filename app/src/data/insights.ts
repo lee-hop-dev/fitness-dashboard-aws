@@ -120,7 +120,8 @@ const minutes = (time: string) => +time.slice(0, 2) * 60 + +time.slice(3);
 /** Bike races still to ride. Today's drops off once a race is recorded from an hour before its start. */
 function bikeRaces(m: Model): Planned[] {
   const ridden = (p: Planned) => p.time !== null && m.sessions.some((s) => s.race && s.sport === 'ride' && s.day === p.day && s.time !== null && minutes(s.time) >= minutes(p.time!) - 60);
-  return m.plan.filter((p) => p.race && p.sport === 'ride' && !ridden(p));
+  const start = (p: Planned) => p.day + (p.time ?? '');
+  return m.plan.filter((p) => p.race && p.sport === 'ride' && !ridden(p)).sort((a, b) => start(a).localeCompare(start(b)));
 }
 /** How well a course suits Lee. A race with no route yet has no course to score. */
 export const fitOf = (p: Planned) => (p.km === null ? null : p.card?.fit ?? null);

@@ -1,5 +1,11 @@
 # V2 Dashboard Changelog
 
+## 2 January 2027: the last 25 results on every screen
+
+- **Wrong:** Forecast against result showed only as many races as fitted the screen, so a phone stopped at 17.
+- **Now:** it shows the newest 25 at every width, with smaller marks on a phone. Past 25, the heading says how many there are in all.
+- **Checked:** 25 and 68 results at 1440, 900 and 390 px, with every ring and dot measured against its figure; 39 views of the other pages and panels. No cost change.
+
 ## 2 January 2027: where each race was expected to end, and where it did
 
 - **New:** a Forecast against result card on the Racing page, with one column for each rated race, oldest first. A ring marks the expected place and a dot the real one. Lime is better than expected, white is as expected, orange is worse, and the key counts each. Tapping a column opens the race.

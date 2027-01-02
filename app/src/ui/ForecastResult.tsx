@@ -11,9 +11,6 @@ const AS_EXPECTED = '#dbe3f8';
 const TONE: Record<Verdict, string> = { better: LIME, same: AS_EXPECTED, worse: RACE };
 const KEY: [Verdict, string][] = [['better', 'Better than expected'], ['same', 'As expected'], ['worse', 'Worse']];
 
-/** How many races fit with room to tap each one. */
-export const roomFor = () => Math.floor((Math.min(innerWidth, 1400) - 130) / 15);
-
 /** One column for each race, oldest first. The ring is where it was expected to end, and the dot is where it did. */
 export function ForecastResult({ results, height, today, onOpen }: { results: RacePlaces[]; height: number; today: string; onOpen: (id: string) => void }) {
   const [hot, setHot] = useState<number | null>(null);

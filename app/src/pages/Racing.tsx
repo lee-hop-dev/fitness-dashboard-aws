@@ -9,7 +9,7 @@ import { TRACE, heightAxis, timeTicks } from '../lib/scales';
 import { AMBER, COURSE, LIME, RACE } from '../theme';
 import { Legend, LineChart } from '../ui/charts';
 import { Choice } from '../ui/Choice';
-import { ForecastResult, roomFor } from '../ui/ForecastResult';
+import { ForecastResult } from '../ui/ForecastResult';
 import { NextRace } from '../ui/NextRace';
 import { Big, Card, SessionRow, Stats } from '../ui/parts';
 import { EFFORTS, RacePower } from '../ui/RacePower';
@@ -24,7 +24,7 @@ export function Racing({ m, open, active }: PageProps & { active: boolean }) {
   const last = races[0];
   const bars = racePeaks(m);
   const results = raceResults(m);
-  const recent = results.slice(-roomFor());
+  const recent = results.slice(-25);
   const range = rangeCheck(results);
   const outcome = last ? [resultLine(last), againstBest(m, last)] : [];
   const [shown, setShown] = useState(26);

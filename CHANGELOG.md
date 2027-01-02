@@ -1,5 +1,14 @@
 # V2 Dashboard Changelog
 
+## 2 January 2027: where each race was expected to end, and where it did
+
+- **New:** a Forecast against result card on the Racing page, with one column for each rated race, oldest first. A ring marks the expected place and a dot the real one. Lime is better than expected, white is as expected, orange is worse, and the key counts each. Tapping a column opens the race.
+- **How it reads:** height is the place as a share of the field, from Front to Back, so a race of 8 and one of 90 share a scale. Where there are more races than fit, the newest are shown and the card says how many.
+- **Range check:** the foot of the card counts how many of the first ten results landed inside the likely range. The range stays if at least 7 do. What the page does if fewer do has not been designed, so it only gives the count.
+- **Last race:** with a result, "Finished" takes the place of "Climbed", and a line compares the expected and real place. The best 5 and 20 minutes are shown against the 90-day best, for races inside those 90 days.
+- **Data:** the coach writes the result in "Race result", a field of its own on the ride in Intervals.icu. The collector stores rides as they are sent, so the field arrived with no change to it. A result that cannot be read is left out.
+- **Checked:** new unit tests, written first, including a field of one and a forecast made for a bigger field than finished; every ring and dot measured against its figure in a browser; none, one, 17 and 68 results at 1440, 900 and 390 px. No cost change.
+
 ## 2 January 2027: the next race, and how well each course suits
 
 - **New:** a Next race card at the top of the Racing page. It shows the course, distance and planned time, how well the course suits, what it rewards with a rank for each, the likely finish, and a one-line plan. Everything comes from the lines the coach writes in the race's Intervals.icu entry.

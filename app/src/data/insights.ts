@@ -1,8 +1,8 @@
 import { addDays, daysBetween, longDay, weekday } from '../lib/dates';
 import { nth, num, plural } from '../lib/format';
 import { coachNote } from './coach';
-import { lastDay, lastReading, mean, nextRace, readings, recent, total, type Model, type Planned, type Session, type Sport } from './model';
-import type { RaceCard } from './race';
+import { curveAt, curveOf, lastDay, lastReading, mean, nextRace, readings, recent, total, type Model, type Planned, type Session, type Sport } from './model';
+import type { RaceCard, RaceResult } from './race';
 
 export type Headline = [string, string];
 
@@ -153,6 +153,38 @@ export function nextBikeRace(m: Model): NextRace | null {
     rewards: km === null ? [] : weights.map((w, i) => ({ ...w, place: ranks[i] == null ? null : `${nth(ranks[i])}${ranks.findIndex((r) => r !== null) === i ? ` of ${card!.ranks!.of}` : ''}` })),
     forecast, noForecast: forecast ? null : card?.rated === false ? 'Not rated, so no forecast' : 'Forecast not read', plan: card?.plan ?? null,
   };
+}
+
+export type Verdict = 'better' | 'same' | 'worse';
+export interface RacePlaces extends RaceResult { race: Session; expectedAt: number; finishedAt: number; verdict: Verdict }
+/**
+ * Every ride with a result, oldest first. `expectedAt` and `finishedAt` are places as a share of
+ * the field, 0 at the front and 1 at the back, so a field of 8 and one of 90 share a chart.
+ */
+export function raceResults(m: Model): RacePlaces[] {
+  return m.sessions.flatMap((race) => {
+    const r = race.result;
+    if (!r) return [];
+    const at = (place: number) => (r.of > 1 ? Math.min(1, (place - 1) / (r.of - 1)) : 0);
+    return [{ ...r, race, expectedAt: at(r.expected), finishedAt: at(r.finished), verdict: r.finished < r.expected ? 'better' as const : r.finished > r.expected ? 'worse' as const : 'same' as const }];
+  }).reverse();
+}
+/** How many of the first ten results with a likely range landed inside it. */
+export function rangeCheck(results: RacePlaces[]): { logged: number; inside: number } {
+  const first = results.filter((r) => r.likely).slice(0, 10);
+  return { logged: first.length, inside: first.filter((r) => r.finished >= r.likely![0] && r.finished <= r.likely![1]).length };
+}
+export const resultLine = (s: Session) => (s.result ? `Expected ${nth(s.result.expected)}, finished ${nth(s.result.finished)}.` : null);
+/** A race's best 5 and 20 minutes against the best of the last 90 days. Both come from Intervals.icu. */
+export function againstBest(m: Model, s: Session): string | null {
+  if (s.sport !== 'ride' || s.day < addDays(m.today, -90)) return null;
+  const curve = curveOf(m.power, '90d');
+  const parts = [300, 1200].flatMap((secs) => {
+    const mine = m.peaks.of.get(s.id)?.[m.peaks.secs.indexOf(secs)] ?? null;
+    const best = curveAt(curve, secs);
+    return mine === null || best === null ? [] : [[secs / 60, Math.round((mine / best) * 100)] as const];
+  });
+  return parts.length ? parts.map(([min, share], i) => `Your ${min} min power was ${share}%${i === 0 ? ' of your 90-day best' : ''}.`).join(' ') : null;
 }
 
 export function raceLine(m: Model): Headline {

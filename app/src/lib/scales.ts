@@ -32,6 +32,8 @@ export const TRACE = {
 };
 /** Race power, longest effort first. The three long ones share a scale, so switching between them compares them. */
 export const RACE_POWER: [number, number][] = [[400, 50], [400, 50], [400, 50], [600, 100], [1000, 200]];
+/** Places as a share of the field, so every race fits one scale. Drawn upside down, with the front at the top. */
+export const PLACE = fixed(0, 1, 0.5, (v) => (v === 0 ? 'Front' : v === 1 ? 'Back' : 'Middle'));
 export const POWER_CURVE = fixed(0, 1400, 200);
 export const PACE_CURVE = fixed(180, 420, 60, clock);
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { nextBikeRace, planText } from './insights';
-import { buildModel, toPlanned } from './model';
-import { readRaceLines } from './race';
+import { againstBest, nextBikeRace, planText, rangeCheck, resultLine, raceResults } from './insights';
+import { buildModel, toPlanned, toSession } from './model';
+import { readRaceLines, readResult } from './race';
 import type { RawActivity, RawEvent } from './types';
 
 // Invented figures for tests only. Nothing here reaches the app.
@@ -108,5 +108,59 @@ describe('the next race card', () => {
     expect(next([event(LINES), later], [ride('18:58')])!.race.title).toBe('Later Race');
     expect(next([event(LINES), later], [ride('12:00')])!.race.title).toBe('Hill Race');
     expect(next([event(LINES), later], [ride('18:58', 'Zwift - Warm up')])!.race.title).toBe('Hill Race');
+  });
+});
+
+describe('the result on a ride', () => {
+  it('reads both forms', () => {
+    expect(readResult('expected 8, finished 12 of 20')).toEqual({ expected: 8, finished: 12, of: 20, likely: null });
+    expect(readResult(' expected 30, likely 25 to 60, finished 41 of 200 ')).toEqual({ expected: 30, finished: 41, of: 200, likely: [25, 60] });
+  });
+  it('is missing when there is none, or it makes no sense', () => {
+    for (const text of [null, undefined, '', 'won it', 'expected 8, finished 21 of 20', 'expected 0, finished 3 of 20', 'expected 8, finished 0 of 20', 'expected 8, likely 9 to 4, finished 5 of 20']) expect(readResult(text)).toBeNull();
+  });
+  it('comes with the session', () => {
+    const ride = { id: 1, start_date_local: '2030-03-01T19:00:00' };
+    expect(toSession({ ...ride, RaceResult: 'expected 8, finished 12 of 20' })!.result).toMatchObject({ finished: 12 });
+    expect(toSession(ride)!.result).toBeNull();
+  });
+});
+
+describe('forecast against result', () => {
+  const TODAY = '2030-03-10';
+  const ride = (day: string, RaceResult: string | null, extra: RawActivity = {}): RawActivity => ({ id: day, type: 'VirtualRide', name: 'Evening ride', start_date_local: `2030-${day}T19:00:00`, RaceResult, ...extra });
+  const model = (...activities: RawActivity[]) => buildModel({ activities: { activities } }, [], {}, TODAY);
+
+  it('takes every ride with a result, oldest first, marked as a race or not', () => {
+    const all = raceResults(model(ride('03-08', 'expected 3, finished 5 of 9'), ride('03-01', 'expected 5, finished 3 of 9', { race: true }), ride('03-05', 'expected 5, finished 5 of 9'), ride('03-06', null)));
+    expect(all.map((r) => [r.race.day, r.verdict])).toEqual([['2030-03-01', 'better'], ['2030-03-05', 'same'], ['2030-03-08', 'worse']]);
+  });
+  it('places each as a share of the field, from 0 at the front to 1 at the back', () => {
+    const at = (text: string) => { const r = raceResults(model(ride('03-01', text)))[0]!; return [r.expectedAt, r.finishedAt]; };
+    expect(at('expected 1, finished 11 of 11')).toEqual([0, 1]);
+    expect(at('expected 6, finished 3 of 11')).toEqual([0.5, 0.2]);
+    // One finisher, and a forecast made for a bigger field than finished
+    expect(at('expected 1, finished 1 of 1')).toEqual([0, 0]);
+    expect(at('expected 40, finished 5 of 11')).toEqual([1, 0.4]);
+  });
+  it('checks the range on the first ten results that had one', () => {
+    const inside = 'expected 5, likely 3 to 8, finished 8 of 20';
+    const outside = 'expected 5, likely 3 to 8, finished 9 of 20';
+    const check = (...texts: string[]) => rangeCheck(raceResults(model(...texts.map((t, i) => ride(`02-${String(i + 1).padStart(2, '0')}`, t)))));
+    expect(check('expected 5, finished 5 of 20')).toEqual({ logged: 0, inside: 0 });
+    expect(check(inside, outside, 'expected 5, finished 5 of 20')).toEqual({ logged: 2, inside: 1 });
+    expect(check(...Array<string>(10).fill(inside), outside, outside)).toEqual({ logged: 10, inside: 10 });
+  });
+  it('writes the line under the last race', () => {
+    const dash = (race: RawActivity, watts: (number | null)[], id = '90d') => buildModel({ activities: { activities: [race] }, ride_peaks: { secs: [5, 60, 300, 1200], watts: { [race.id as string]: watts } }, power_curve: { list: [{ id, secs: [300, 1200], values: [300, 250] }] } }, [], {}, TODAY);
+    const last = ride('03-08', 'expected 18, finished 22 of 30');
+    const line = (m: ReturnType<typeof dash>) => [resultLine(m.sessions[0]!), againstBest(m, m.sessions[0]!)];
+    expect(line(dash(last, [900, 500, 285, 225]))).toEqual(['Expected 18th, finished 22nd.', 'Your 5 min power was 95% of your 90-day best. Your 20 min power was 90%.']);
+    expect(line(dash(last, [900, 500, 285]))).toEqual(['Expected 18th, finished 22nd.', 'Your 5 min power was 95% of your 90-day best.']);
+    expect(line(dash(last, [900, 500, null, 225]))).toEqual(['Expected 18th, finished 22nd.', 'Your 20 min power was 90% of your 90-day best.']);
+    expect(line(dash(ride('03-08', null), [900, 500]))).toEqual([null, null]);
+    expect(line(dash(last, [900, 500, 285, 225], 'all'))).toEqual(['Expected 18th, finished 22nd.', null]);
+    // A race from before the 90 days was never part of that best
+    expect(againstBest(dash({ ...last, start_date_local: '2029-11-01T19:00:00' }, [900, 500, 285, 225]), dash({ ...last, start_date_local: '2029-11-01T19:00:00' }, [900, 500, 285, 225]).sessions[0]!)).toBeNull();
   });
 });

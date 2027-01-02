@@ -81,3 +81,19 @@ export function readRaceLines(text: string): { card: RaceCard | null; rest: stri
   });
   return { card: any ? card : null, rest: any ? rest.join('\n').replace(/\n{3,}/g, '\n\n').trim() : text };
 }
+
+export interface RaceResult { expected: number; finished: number; of: number; likely: [number, number] | null }
+/**
+ * Where a race was expected to end and where it did, from the field on the ride:
+ *
+ *   expected 8, finished 12 of 20
+ *   expected 30, likely 25 to 60, finished 41 of 200
+ */
+export function readResult(text: string | null | undefined): RaceResult | null {
+  const m = /^\s*expected (\d+)(?:, likely (\d+) to (\d+))?, finished (\d+) of (\d+)\s*$/.exec(text ?? '');
+  if (!m) return null;
+  const [expected, finished, of] = [+m[1]!, +m[4]!, +m[5]!];
+  const likely: [number, number] | null = m[2] ? [+m[2], +m[3]!] : null;
+  if (expected < 1 || finished < 1 || finished > of || (likely && (likely[0] < 1 || likely[0] > likely[1]))) return null;
+  return { expected, finished, of, likely };
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { raceCheck, raceLine, racePeaks } from '../data/insights';
+import { fitOf, nextBikeRace, raceCheck, raceLine, racePeaks } from '../data/insights';
 import { useDetail } from '../data/useDetail';
 import { daysBetween, longDay, shortDay } from '../lib/dates';
 import { lastReading, withoutRace } from '../data/model';
@@ -9,6 +9,7 @@ import { TRACE, heightAxis, timeTicks } from '../lib/scales';
 import { AMBER, COURSE, LIME, RACE } from '../theme';
 import { Legend, LineChart } from '../ui/charts';
 import { Choice } from '../ui/Choice';
+import { NextRace } from '../ui/NextRace';
 import { Big, Card, SessionRow, Stats } from '../ui/parts';
 import { EFFORTS, RacePower } from '../ui/RacePower';
 import { Stream } from '../ui/Stream';
@@ -16,6 +17,7 @@ import { Grid, None, Title, planKey, type PageProps } from './common';
 
 export function Racing({ m, open, active }: PageProps & { active: boolean }) {
   const races = m.sessions.filter((s) => s.race);
+  const next = nextBikeRace(m);
   const check = raceCheck(m);
   const silent = lastReading(m, 'rhr')?.age ?? 0;
   const last = races[0];
@@ -33,6 +35,7 @@ export function Racing({ m, open, active }: PageProps & { active: boolean }) {
     <>
       <Title kicker={`Racing${races.length ? `, since ${shortDay(races.at(-1)!.day, m.today)}` : ''}`} line={raceLine(m)} />
       <Grid>
+        {next && <NextRace next={next} />}
         <Card span={8} title={only === null ? 'Power in each race, watts' : `${EFFORTS[only]} power in each race, watts`} note={<Choice label="Races shown" value={shown} set={setShown} options={[[12, '12 races'], [26, '26'], [999, 'All']]} />}>
           {bars.length ? <><RacePower bars={bars.slice(-shown)} height={330} today={m.today} onOpen={(id) => open('session', id)} only={only} setOnly={setOnly} /><p className="foot">{only === null ? 'The top of each colour is your best for that length in the race. Tap a length to see it alone, or a bar to open the race.' : `Showing ${EFFORTS[only]} alone. Tap it again for the full range.`}</p></> : <None>No bike races recorded yet.</None>}
         </Card>
@@ -40,7 +43,8 @@ export function Racing({ m, open, active }: PageProps & { active: boolean }) {
           {coming.length ? coming.slice(0, 8).map((p, i) => { const d = daysBetween(m.today, p.day); return (
             <button key={planKey(p)} className="coming" onClick={() => open('plan', planKey(p))}>
               <Big value={d === 0 ? 'Today' : d} unit={d === 0 ? undefined : d === 1 ? 'day' : 'days'} size={i ? 30 : 46} color={p.race && i === 0 ? LIME : undefined} />
-              <span><b>{p.title}</b>{longDay(p.day)}{p.priority ? `, ${p.priority} race` : p.category === 'NOTE' ? ', note' : ''}{p.km && p.secs ? `, planned at ${clock(p.secs)}` : ''}</span>
+              <span><b>{p.title}</b>{longDay(p.day)}{p.priority ? `, ${p.priority} race` : p.category === 'NOTE' ? ', note' : ''}{p.card?.rated === false ? ', not rated' : ''}{p.km && p.secs ? `, planned at ${clock(p.secs)}` : ''}</span>
+              {p.race && p.sport === 'ride' && (p.km === null ? <em>Route to confirm</em> : fitOf(p) !== null && <em><b>{fitOf(p)}</b> fit</em>)}
             </button>); }) : <None>No races or notes in your calendar.</None>}
         </Card>
         {check && <Card span={12} title={`Ready for ${check.race.title}?`} note={<mark className="tag">{check.days === 0 ? 'Today' : `${check.days} days`}</mark>}>

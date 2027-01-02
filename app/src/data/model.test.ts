@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, daysBetween, weekStart } from '../lib/dates';
-import { clock, duration, pace, signed } from '../lib/format';
+import { clock, duration, nth, pace, signed } from '../lib/format';
 import { bandsOf, bodyLine, fitnessLine, planText, raceLine, racePeaks, todayLine, raceCheck } from './insights';
 import { atLeast, timeTicks } from '../lib/scales';
 import { against } from './bests';
@@ -24,6 +24,10 @@ describe('format', () => {
   });
 });
 
+describe('places', () => {
+  it('ends each one the right way', () => expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111, 112, 123].map(nth)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '101st', '111th', '112th', '123rd']));
+});
+
 describe('sessions', () => {
   it('keeps missing numbers missing', () => {
     const s = toSession({ id: 1, start_date_local: '2030-03-01T07:30:00', source: 'STRAVA', distance: 0 })!;
@@ -39,7 +43,7 @@ describe('sessions', () => {
 });
 
 describe('plan', () => {
-  it('cleans plan codes from titles', () => expect(planTitle('[K1] W14 11km Long Run')).toBe('11 km Long Run'));
+  it('cleans plan codes from titles', () => expect(['[K1] W14 11km Long Run', 'Zwift: Hill Race'].map(planTitle)).toEqual(['11 km Long Run', 'Hill Race']));
   it('knows race priority and hides targets', () => {
     expect(toPlanned({ start_date_local: '2030-05-01T10:00:00', category: 'RACE_A', name: 'City Half' })).toMatchObject({ race: true, priority: 'A' });
     expect(toPlanned({ start_date_local: '2030-05-01', category: 'TARGET', name: 'Weekly' })).toBeNull();

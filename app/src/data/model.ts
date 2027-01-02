@@ -33,7 +33,7 @@ export interface Day {
   hrv: number | null; rhr: number | null; sleep: number | null; weight: number | null;
 }
 export interface Planned {
-  id: number; name: string; title: string; day: string; sport: Sport; category: string; race: boolean; priority: 'A' | 'B' | 'C' | null;
+  id: number; name: string; title: string; day: string; time: string | null; sport: Sport; category: string; race: boolean; priority: 'A' | 'B' | 'C' | null;
   load: number | null; intensity: number | null; secs: number | null; km: number | null; notes: string; rest: boolean;
   /** What the coach wrote about a race. Null when it wrote nothing, and for anything that is not a race. */
   card: RaceCard | null;
@@ -61,8 +61,8 @@ export interface Model {
 export const looksLikeRace = (name: string) => /\brace\b/i.test(name) && !/\brace[\s-]?(pace|prep|practice|week)/i.test(name);
 
 const tidy = (s: string) => s.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\s+/g, ' ').trim();
-/** Drops the plan's own codes: "[K1] W14 11km Long Run" becomes "11 km Long Run". */
-const untag = (s: string) => tidy(s).replace(/^\[[^\]]*\]\s*/, '').replace(/^W\d+\s+/, '').replace(/(\d)\s?km\b/gi, '$1 km');
+/** Drops the plan's own codes: "[K1] W14 11km Long Run" becomes "11 km Long Run", and "Zwift: Hill Race" becomes "Hill Race". */
+const untag = (s: string) => tidy(s).replace(/^Zwift:\s*/, '').replace(/^\[[^\]]*\]\s*/, '').replace(/^W\d+\s+/, '').replace(/(\d)\s?km\b/gi, '$1 km');
 export const planTitle = (s: string) => untag(s) || 'Planned session';
 
 /** For places that already say it is a race. */
@@ -106,6 +106,8 @@ export function toPlanned(e: RawEvent): Planned | null {
   const { card, rest: notes } = race ? readRaceLines(text) : { card: null, rest: text };
   return {
     id: e.id ?? 0, name, title: planTitle(name), day: start.slice(0, 10), sport: sportOf(e.type), category, race, card,
+    // An entry with no time of its own comes as midnight
+    time: start.length > 15 && start.slice(11, 16) !== '00:00' ? start.slice(11, 16) : null,
     priority: (/^RACE_([ABC])$/.exec(category)?.[1] as 'A' | 'B' | 'C' | undefined) ?? null,
     load: pos(e.icu_training_load), intensity: pos(e.icu_intensity), secs: pos(e.moving_time), km: metres === null ? null : metres / 1000,
     notes, rest: /^rest( day)?$/i.test(name.trim()),

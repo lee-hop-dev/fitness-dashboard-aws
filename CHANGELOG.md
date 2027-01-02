@@ -1,5 +1,15 @@
 # V2 Dashboard Changelog
 
+## 2 January 2027: the next race, and how well each course suits
+
+- **New:** a Next race card at the top of the Racing page. It shows the course, distance and planned time, how well the course suits, what it rewards with a rank for each, the likely finish, and a one-line plan. Everything comes from the lines the coach writes in the race's Intervals.icu entry.
+- **New:** Coming up shows the fit score beside each bike race, and says when a race is not rated or its route is still to confirm.
+- **New line:** `COURSE: Long Loop, Hill Island, hilly`. The card needs the course name, and race entries word their first line in different ways, so it has a line of its own. The coach starts writing it once this is live.
+- **Missing shows as missing:** "Forecast not read", "Not rated, so no forecast", "Route to confirm" and "Course weights not known". With no bike race in the calendar the card is hidden. Run races keep their own card.
+- **After a race:** today's race leaves the card once a race is recorded from an hour before its start, so a warm-up race earlier in the day does not clear it.
+- **Fixed on the way:** in Coming up, the large "Today" could run into the race name. "Zwift:" is dropped from planned titles, as it already was from recorded ones.
+- **Checked:** new unit tests, written first, for every situation above; seven calendars at 1440, 900 and 390 px, and every other page and panel, on real data. No cost change.
+
 ## 2 January 2027: read what the coach writes about a race
 
 - **New:** the app reads six labelled lines from a race's Intervals.icu entry: course fit, whether the race is rated, course weights, ranks, forecast and plan. The daily collector already copies the calendar, so nothing in AWS changes.

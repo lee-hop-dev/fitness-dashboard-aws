@@ -1,7 +1,8 @@
 import { addDays, daysBetween, longDay, weekday } from '../lib/dates';
-import { num, plural } from '../lib/format';
+import { nth, num, plural } from '../lib/format';
 import { coachNote } from './coach';
 import { lastDay, lastReading, mean, nextRace, readings, recent, total, type Model, type Planned, type Session, type Sport } from './model';
+import type { RaceCard } from './race';
 
 export type Headline = [string, string];
 
@@ -113,6 +114,44 @@ export function racePeaks(m: Model): RacePeaks[] {
 export function bandsOf(tops: (number | null)[]): [number, number][] {
   let from = 0;
   return tops.map((t) => { const start = from; if (t !== null) from = Math.max(from, t); return [start, from]; });
+}
+
+const minutes = (time: string) => +time.slice(0, 2) * 60 + +time.slice(3);
+/** Bike races still to ride. Today's drops off once a race is recorded from an hour before its start. */
+function bikeRaces(m: Model): Planned[] {
+  const ridden = (p: Planned) => p.time !== null && m.sessions.some((s) => s.race && s.sport === 'ride' && s.day === p.day && s.time !== null && minutes(s.time) >= minutes(p.time!) - 60);
+  return m.plan.filter((p) => p.race && p.sport === 'ride' && !ridden(p));
+}
+/** How well a course suits Lee. A race with no route yet has no course to score. */
+export const fitOf = (p: Planned) => (p.km === null ? null : p.card?.fit ?? null);
+
+export interface NextRace {
+  race: Planned; when: string; facts: string; fit: { score: number; place: string } | null;
+  rewards: { name: string; share: number; place: string | null }[];
+  forecast: RaceCard['forecast']; noForecast: string | null; plan: string | null;
+}
+/** The next bike race and what the coach wrote about it. Whatever was not written is missing, and says so. */
+export function nextBikeRace(m: Model): NextRace | null {
+  const races = bikeRaces(m);
+  const race = races[0];
+  if (!race) return null;
+  const { card, km, secs } = race;
+  const days = daysBetween(m.today, race.day);
+  const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days < 7 ? weekday(race.day) : longDay(race.day);
+  const score = fitOf(race);
+  const scored = races.flatMap((p) => fitOf(p) ?? []);
+  const place = 1 + scored.filter((f) => f > (score ?? 0)).length;
+  const weights = card?.weights ?? [];
+  const ranks = weights.map((w) => card?.ranks?.places.find((r) => r.name === w.name)?.place ?? null);
+  const forecast = km === null || card?.rated === false ? null : card?.forecast ?? null;
+  return {
+    race, when: race.time ? `${day}, ${race.time}` : day,
+    facts: km === null ? 'Route to confirm' : `${card?.course ? `${card.course}. ` : ''}${num(km, km % 1 > 0.05 && km % 1 < 0.95 ? 1 : 0)} km${secs === null ? '' : `, about ${Math.round(secs / 60)} min`}.`,
+    fit: score === null ? null : { score, place: scored.length === 1 ? 'The only upcoming course with a fit score.' : `${place === 1 ? 'Best' : `${nth(place)} best`} of your next ${scored.length} known courses.` },
+    // The size of the group is given once, with the first rank
+    rewards: km === null ? [] : weights.map((w, i) => ({ ...w, place: ranks[i] == null ? null : `${nth(ranks[i])}${ranks.findIndex((r) => r !== null) === i ? ` of ${card!.ranks!.of}` : ''}` })),
+    forecast, noForecast: forecast ? null : card?.rated === false ? 'Not rated, so no forecast' : 'Forecast not read', plan: card?.plan ?? null,
+  };
 }
 
 export function raceLine(m: Model): Headline {

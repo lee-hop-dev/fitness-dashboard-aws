@@ -5,7 +5,7 @@ import { bestEfforts, bestTimes, thin } from '../data/streams';
 import type { Lap, RawDetail, Segment } from '../data/types';
 import { useDetail } from '../data/useDetail';
 import { longDay, weekday } from '../lib/dates';
-import { clock, duration, effort, num, pace, signed, split500 } from '../lib/format';
+import { clock, duration, effort, nth, num, pace, signed, split500 } from '../lib/format';
 import { PACE_CURVE, POWER_CURVE, TRACE, atLeast, heightAxis, timeTicks, type Axis } from '../lib/scales';
 import { AMBER, LIME, RACE, SPORT_COLOR, ZONE_COLOR, colorOf } from '../theme';
 import { Legend, LineChart, Rules, type Line } from '../ui/charts';
@@ -138,7 +138,6 @@ function Standing({ s, m }: { s: Session; m: Model }) {
   const axis = run ? atLeast(all, 240, 420, 60, clock) : row ? atLeast(all, 105, 165, 15, clock) : p.unit === 'watts' ? atLeast(all, 50, 300, 50) : atLeast(all, 100, 180, 20);
   const [lo, hi] = [axis.ticks[0]!, axis.ticks.at(-1)!];
   const left = (v: number) => { const f = (as(v) - lo) / (hi - lo); return `${(run || row ? 1 - f : f) * 100}%`; };
-  const nth = (k: number) => `${k}${k % 100 > 10 && k % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] ?? 'th'}`;
   const what = p.unit === 'watts' ? 'average power' : p.unit === 'hr' ? 'average heart rate' : 'pace';
   return (
     <section><h3>Against your other {p.label} <small>{what}</small></h3>

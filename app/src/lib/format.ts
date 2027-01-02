@@ -25,4 +25,7 @@ export function effort(secs: number): string {
   return `${Math.round(secs / 360) / 10} h`;
 }
 
+/** 1 to "1st", 22 to "22nd", 112 to "112th". */
+export const nth = (k: number) => `${k}${k % 100 > 10 && k % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] ?? 'th'}`;
+
 export const plural = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;

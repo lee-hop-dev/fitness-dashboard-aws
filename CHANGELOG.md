@@ -1,5 +1,11 @@
 # V2 Dashboard Changelog
 
+## 2 January 2027: 16 results, not 25
+
+- **Wrong:** 25 races in Forecast against result were too many to read on a phone.
+- **Now:** it shows the newest 16 at every width, with the marks on a phone back to full size. The heading says how many there are in all. The older results stay on their rides.
+- **Checked:** 25 results at 1440, 900, 390 and 360 px, with every ring and dot measured against its figure; 39 views of the other pages and panels. No cost change.
+
 ## 2 January 2027: the last 25 results on every screen
 
 - **Wrong:** Forecast against result showed only as many races as fitted the screen, so a phone stopped at 17.

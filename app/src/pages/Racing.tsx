@@ -24,7 +24,7 @@ export function Racing({ m, open, active }: PageProps & { active: boolean }) {
   const last = races[0];
   const bars = racePeaks(m);
   const results = raceResults(m);
-  const recent = results.slice(-25);
+  const recent = results.slice(-16);
   const range = rangeCheck(results);
   const outcome = last ? [resultLine(last), againstBest(m, last)] : [];
   const [shown, setShown] = useState(26);

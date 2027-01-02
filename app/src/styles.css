@@ -437,12 +437,6 @@ th:first-child, td:first-child { text-align: left; }
   .axed { padding-left: 38px; }
   /* "122nd of 400" needs more than a quarter of a phone */
   .finished .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* 25 races share a phone's width, so the marks are smaller */
-  .place-cols .ring { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
-  .place-cols .end { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; }
-  .place-cols .same .ring { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; }
-  .place-cols .same .end { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; }
-  .place-cols .link { width: 2px; margin-left: -1px; }
 }
 
 @media (max-width: 1080px) and (min-width: 821px) {

@@ -252,6 +252,22 @@ button.bar-cell:hover .bar { filter: brightness(1.25); }
 .stacks.names { position: static; margin-top: 6px; font-size: 14px; color: var(--soft); }
 .stacks.names span { flex: 1 1 0; min-width: 0; width: 0; white-space: nowrap; overflow: visible; }
 
+/* Expected place against the real one */
+.place-cols { position: absolute; inset: 0; display: flex; }
+.place-cols button { position: relative; flex: 1 1 0; min-width: 0; border-radius: 5px; }
+.place-cols button.hot { background: rgba(255, 255, 255, .1); }
+.place-cols i { position: absolute; left: 50%; border-radius: 50%; }
+.place-cols .link { width: 3px; margin-left: -1.5px; border-radius: 0; opacity: .7; }
+.place-cols .ring { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; background: var(--night); }
+.place-cols .end { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; }
+/* On target: a wider ring, so the dot sits inside it */
+.place-cols .same .ring { width: 19px; height: 19px; margin: -9.5px 0 0 -9.5px; }
+.places .plot { margin: 16px 0 14px; }
+.places .readout { width: 218px; white-space: normal; }
+.places .ring { border-color: #dbe3f8; }
+.card .outcome { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); color: #dbe3f8; }
+.outcome strong { font-weight: 700; color: #fff; }
+
 /* Now against best ever. The figures share a line, and the bar has the full width below them */
 .gap { margin-top: 8px; }
 .gap-row { display: grid; grid-template-columns: 70px repeat(var(--figures), minmax(0, 1fr)); align-items: center; gap: 2px 12px; padding: 9px 0; border-top: 1px solid var(--line); }
@@ -419,6 +435,8 @@ th:first-child, td:first-child { text-align: left; }
   .hero .stats, .hero .stats + .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gap-row { gap: 2px 8px; }
   .axed { padding-left: 38px; }
+  /* "122nd of 400" needs more than a quarter of a phone */
+  .finished .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 1080px) and (min-width: 821px) {

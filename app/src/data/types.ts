@@ -10,6 +10,8 @@ export interface RawActivity {
   total_elevation_gain?: N; icu_intensity?: N; average_speed?: N; average_cadence?: N; calories?: N; strava_id?: S | number;
   icu_zone_times?: { id: string; secs: number }[] | null; icu_hr_zone_times?: number[] | null; pace_zone_times?: number[] | null;
   icu_ftp?: N; icu_weight?: N; icu_w_prime?: N;
+  /** The coach's own field in Intervals.icu, "Race result". `race.ts` reads it. */
+  RaceResult?: S;
 }
 export interface RawWellness {
   date?: S; id?: S; ctl?: N; atl?: N; rampRate?: N; hrv?: N; restingHR?: N; sleepSecs?: N; sleepScore?: N; weight?: N; ctlLoad?: N;

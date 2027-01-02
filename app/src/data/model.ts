@@ -1,5 +1,5 @@
 import { addDays, daysBetween, weekStart } from '../lib/dates';
-import { readRaceLines, type RaceCard } from './race';
+import { readRaceLines, readResult, type RaceCard, type RaceResult } from './race';
 import type { RawActivity, RawCurve, RawCurveSet, RawDashboard, RawEvent, RawSegments, Segment } from './types';
 
 export type Sport = 'ride' | 'run' | 'row' | 'gym' | 'other';
@@ -27,6 +27,8 @@ export interface Session {
   hr: number | null; maxHr: number | null; climb: number | null; intensity: number | null; speed: number | null;
   cadence: number | null; calories: number | null; stravaId: string | null; bare: boolean;
   powerZones: number[] | null; hrZones: number[] | null; paceZones: number[] | null;
+  /** Expected and actual place, when the coach has written them on the ride. */
+  result: RaceResult | null;
 }
 export interface Day {
   day: string; ctl: number | null; atl: number | null; form: number | null; ramp: number | null;
@@ -91,6 +93,7 @@ export function toSession(a: RawActivity): Session | null {
     // Strava lets Intervals.icu say that a session happened, but nothing about it
     bare: !a.type && !pos(a.moving_time),
     powerZones: zones(a.icu_zone_times), hrZones: zones(a.icu_hr_zone_times), paceZones: zones(a.pace_zone_times),
+    result: readResult(a.RaceResult),
   };
 }
 

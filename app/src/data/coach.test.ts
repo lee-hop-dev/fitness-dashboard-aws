@@ -22,9 +22,12 @@ const levels = (m: ReturnType<typeof make>) => Object.fromEntries(morningCall(m)
 describe('the coach note', () => {
   it('reads today’s note', () => {
     expect(coachNote(make(well(), [note()]))).toEqual({
-      call: 'Ride easy today.', why: ['One reason.', 'Another reason.'], watch: 'your left knee.', written: 'Saturday, 21:15',
+      call: 'Ride easy today.', why: ['One reason.', 'Another reason.'], watch: 'your left knee.', forecast: null, written: 'Saturday, 21:15',
       versions: { go: { title: 'Ride, 60 min', text: 'As planned.' }, trim: { title: 'Ride, 45 min', text: 'Stop early.' } },
     });
+  });
+  it('reads the race forecast', () => {
+    expect(coachNote(make(well(), [note(TODAY, `${TEXT}\nFORECAST: likely 8th to 15th of 50`)]))).toMatchObject({ forecast: 'likely 8th to 15th of 50' });
   });
   it('never shows a note for another day', () => {
     expect(coachNote(make(well(), [note(addDays(TODAY, 1))]))).toBeNull();

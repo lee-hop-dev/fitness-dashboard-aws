@@ -5,7 +5,7 @@ import { lastDay, mean, type Model } from './model';
 export type Verdict = 'go' | 'trim' | 'easy' | 'rest' | 'ask';
 export type Level = 'good' | 'amber' | 'red' | 'none';
 export interface Version { title: string; text: string }
-export interface CoachNote { call: string; why: string[]; watch: string | null; written: string | null; versions: Partial<Record<Verdict, Version>> }
+export interface CoachNote { call: string; why: string[]; watch: string | null; forecast: string | null; written: string | null; versions: Partial<Record<Verdict, Version>> }
 
 /**
  * The coach leaves one note in the Intervals.icu calendar, named `COACH 2030-01-31`
@@ -13,17 +13,19 @@ export interface CoachNote { call: string; why: string[]; watch: string | null; 
  *
  *   CALL: the headline           WHY: a paragraph, up to three
  *   WATCH: one thing (optional)  WRITTEN: Saturday, 21:15
+ *   FORECAST: where a race is likely to end (optional)
  *   GO: title | text             and the same for TRIM, EASY and REST
  */
 export function coachNote(m: Model): CoachNote | 'unreadable' | null {
   if (m.coach === null) return null;
-  const note: CoachNote = { call: '', why: [], watch: null, written: null, versions: {} };
+  const note: CoachNote = { call: '', why: [], watch: null, forecast: null, written: null, versions: {} };
   for (const line of m.coach.split('\n')) {
     const [, label, text] = /^\s*([A-Z]+):\s*(.+?)\s*$/.exec(line) ?? [];
     if (!label || !text) continue;
     if (label === 'CALL') note.call = text;
     else if (label === 'WHY') note.why.push(text);
     else if (label === 'WATCH') note.watch = text;
+    else if (label === 'FORECAST') note.forecast = text;
     else if (label === 'WRITTEN') note.written = text;
     else if (/^(GO|TRIM|EASY|REST)$/.test(label)) {
       const [title = '', ...rest] = text.split('|');

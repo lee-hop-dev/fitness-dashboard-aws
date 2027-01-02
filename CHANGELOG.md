@@ -1,5 +1,13 @@
 # V2 Dashboard Changelog
 
+## 2 January 2027: read what the coach writes about a race
+
+- **New:** the app reads six labelled lines from a race's Intervals.icu entry: course fit, whether the race is rated, course weights, ranks, forecast and plan. The daily collector already copies the calendar, so nothing in AWS changes.
+- **Shown now:** a forecast line in the coach's note appears on Today. The lines in a race entry are kept out of the plan text. Cards that use them follow in the next change.
+- **Mistakes show:** a line that cannot be read stays in the plan text. Anything the coach did not write is missing, never guessed.
+- **Order matters:** the coach adds these lines to race entries only once this is live. Before it, Today would print them as plain text.
+- **Checked:** new unit tests, written first, for each line, for lines it cannot read and for each thing an entry can lack; Today and the plan panel in a browser at 1440 and 390 px. No cost change.
+
 ## 30 December 2026: the week ahead is written out on Today
 
 - **Wrong:** the next seven days showed as bars, and what each session was only appeared on hover, so a phone never showed it.
